@@ -608,7 +608,10 @@
         #heatmapCalendar, #sheetHeatmapCalendar { touch-action: pan-y; }
 
         /* ═══════════════ LACI STATISTIK & KALENDER (khusus HP) ═══════════════ */
-        .stats-backdrop, .stats-sheet { display: none; }
+        /* Laci lama sudah tidak dipakai setelah pindah ke navigasi bawah. Sembunyikan
+           SEJAK DI SINI (sebelum markup & style bottom-nav terbaca), supaya tidak kedip
+           muncul sebentar saat halaman di-refresh. */
+        .stats-backdrop, .stats-sheet, #statsPeekProbe { display: none !important; }
         @keyframes dockGlow {
             0%, 100% { box-shadow: 0 -14px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.09); }
             50% { box-shadow: 0 -14px 40px rgba(0,0,0,0.6), 0 -4px 22px rgba(89,96,229,0.18), inset 0 1px 0 rgba(89,96,229,0.35); }
