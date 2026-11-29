@@ -1037,6 +1037,540 @@
             .toast-pill { transition-duration: .01ms !important; }
         }
     </style>
+<!-- PERBAIKAN input Pairs: daftar saran sendiri menggantikan saran bawaan browser -->
+    <style>
+        #pair:-webkit-autofill, #pair:-webkit-autofill:hover, #pair:-webkit-autofill:focus { -webkit-text-fill-color: var(--text); caret-color: var(--text); box-shadow: 0 0 0 1000px var(--bg) inset; transition: background-color 99999s ease-out 0s; }
+        #pairSuggest div[data-v] { padding: 9px 12px; font-size: 13px; border-radius: 8px; cursor: pointer; }
+        #pairSuggest div[data-v]:hover, #pairSuggest div[data-v].on { background: var(--surface-2); }
+    </style>
+
+<!-- Sudut membulat: tombol Simpan position, kartu Rekap harian, kartu Riwayat trade. Ubah angka di bawah untuk lebih bulat / lebih kotak. -->
+    <style>
+        :root { --r-box: 9px; }
+        #submitBtn, #rekapCard, #riwayatCard, .day-row-bar, .row-card { border-radius: var(--r-box) !important; }
+        /* tab Rekap Harian / Riwayat Trade: dari pil bulat penuh jadi kotak membulat. Kotak luar = --r-box, isi (penanda kuning & tombol) sedikit lebih kecil supaya sejajar */
+        #tabSwitcher { border-radius: var(--r-box) !important; }
+        #tabIndicator, #tabBtnRekap, #tabBtnRiwayat { border-radius: calc(var(--r-box) - 2px) !important; }
+    </style>
+
+<!-- ═════════════ MENU BAWAH (HP): Beranda · Statistik · Rekap · Riwayat · Profil ═════════════
+     Hanya aktif di layar < 768px. Desktop tidak berubah sama sekali.
+     Satu halaman tampil per menu; semua fungsi lama (form, rekap, riwayat, share card, kalender) dipakai apa adanya. -->
+<style id="bottom-nav">
+    #bfab, #profilePage, #statsToolbar, .see-all { display: none; }
+    :root { --bnavH: 60px; }
+
+    @keyframes bnViewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    /* ═════════ BERLAKU DI SEMUA UKURAN LAYAR (HP & desktop) ═════════ */
+
+    /* pengganti: tombol profil di atas (laci statistik lama sudah dihapus) */
+    #appHeader { display: none !important; }
+    main.view-in { animation: bnViewIn .22s var(--g-ease) backwards; }
+
+    /* Pil kuning satu judul di halaman Rekap ("Rekap Harian") dan Riwayat ("Riwayat Trade"), sama persis dengan pil tab lama.
+       Pil menempel di paling atas layar dan tetap terlihat saat daftar di-scroll.
+       Beranda (HP) memakai pil asli dua tab: Rekap Harian | Riwayat Trade, isinya bisa digeser kiri-kanan. */
+    body[data-view="rekap"] #tabIndicator, body[data-view="riwayat"] #tabIndicator,
+    body[data-view="riwayat"] #tabBtnRekap,
+    body[data-view="rekap"] #tabBtnRiwayat { display: none !important; }
+    body[data-view="riwayat"] #tabBtnRiwayat, body[data-view="rekap"] #tabBtnRekap {
+        background: #5960e5;                       /* amber-500, sama dengan penanda kuning lama */
+        color: #ffffff !important;
+        box-shadow: 0 10px 15px -3px rgba(89,96,229, .25), 0 4px 6px -4px rgba(89,96,229, .25);
+        pointer-events: none;
+    }
+
+    /* halaman mana yang tampil */
+    body[data-view="home"] #profilePage { display: none !important; }
+    body[data-view="stats"]   .hero-panel, body[data-view="stats"] #tradeForm, body[data-view="stats"] #colList, body[data-view="stats"] #profilePage { display: none !important; }
+    body[data-view="rekap"]   .hero-panel, body[data-view="rekap"] #tradeForm, body[data-view="rekap"] #widgetsCol, body[data-view="rekap"] #profilePage,
+    body[data-view="riwayat"] .hero-panel, body[data-view="riwayat"] #tradeForm, body[data-view="riwayat"] #widgetsCol, body[data-view="riwayat"] #profilePage { display: none !important; }
+    body[data-view="profil"]  .hero-panel, body[data-view="profil"] #tradeForm, body[data-view="profil"] #colList, body[data-view="profil"] #widgetsCol { display: none !important; }
+
+    /* filter (cari pair, side, hasil, kalender) hanya ada di menu Riwayat, tidak di Beranda */
+    body[data-view="home"] #fltBar { display: none !important; }
+
+    /* Statistik & kalender */
+    body[data-view="stats"] #widgetsCol { display: flex !important; flex-direction: column; gap: 6px; }
+    #widgetsCol > * { margin: 0 !important; }
+    body[data-view="stats"] #statsToolbar { display: block; padding: 14px; }
+    .adv-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .adv-head button { background: none; border: 0; padding: 4px 0; margin: -4px 0; cursor: pointer; color: var(--text-dim); }
+    .adv-head button span { font-size: 11px; font-weight: 600; }
+    #advInline { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .adv-box { background: var(--surface-2); border-radius: 12px; padding: 10px; min-width: 0; }
+    .adv-box .k { font-size: 10px; color: var(--text-dim); }
+    .adv-box .v { margin-top: 2px; font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .adv-box .v.g { color: var(--profit); }
+    .adv-box .v.r { color: var(--loss); }
+    .adv-empty { grid-column: 1 / -1; text-align: center; font-size: 12px; color: var(--text-faint); padding: 16px 0; }
+    #widgetsCol .adv-orig { display: none !important; }
+    /* Popup pilih lead di Riwayat: nama panjang (China/Korea/Jepang) tidak boleh kepotong */
+    #fltLeadPop { width: min(300px, calc(100vw - 32px)) !important; max-height: 280px !important; }
+    /* Modal filter Riwayat: popup di dalamnya jadi blok statis (tidak terpotong) seperti modal Impor */
+    #riwayatFilterModal #fltLeadPop { position: static !important; width: 100% !important; max-height: 220px !important; margin-top: 8px; }
+    #riwayatFilterModal #fltDatePop { position: static !important; width: 100% !important; margin-top: 8px; }
+    #riwayatFilterModal #fltBar { position: static; }
+    #riwayatFilterModal #fltLeadBtn { max-width: none !important; }
+    #riwayatFilterModal #fltSort { margin-left: auto; }
+    #riwayatFilterModal #fltReorder { margin-left: 0 !important; }
+    /* Bar filter ringkas di bawah header Riwayat: satu baris, lead + atur urutan saja. */
+    #histQuickBar { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; }
+    #histQuickLeadBtn { min-width: 0; flex: 1 1 auto; height: 30px; }
+    #histQuickLeadPop { position: fixed; z-index: 96; max-height: 280px; overflow-y: auto; }
+    #riwayatFilterModal .rk-x, .rk-x { width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text-dim); font-size: 18px !important; line-height: 1; cursor: pointer; }
+    /* Header Riwayat Trade bisa diketuk untuk membuka modal filter, sama seperti header Rekap */
+    body[data-view="riwayat"] #tabBtnRiwayat { pointer-events: auto !important; cursor: pointer; }
+    body[data-view="riwayat"] #tabBtnRiwayat::before {
+        content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; background: currentColor;
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16M7 12h10M10 19h4'/%3E%3C/svg%3E") center / contain no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16M7 12h10M10 19h4'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+    body[data-view="riwayat"] #tabBtnRiwayat[data-filter]::after { content: " · " attr(data-filter); font-weight: 500; opacity: .9; }
+    #statsImportHeader { display: none; }                         /* ditampilkan per-view di bawah */
+    /* Impor lama (di judul Statistik lanjutan / kartu Statistik) diganti header tersendiri */
+    body[data-view="stats"] #statsToolbar .adv-head button[data-proxy="Impor"],
+    body[data-view="stats"] .imp-proxy { display: none !important; }
+    #statsImportHeader button {
+        width: 100%; height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px;
+        border: 1px solid var(--border); border-radius: var(--r-box); background: var(--surface-2);
+        color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    #statsImportHeader button svg { color: var(--accent-bright); }
+    #statsSideCard { display: none !important; }                  /* di luar Statistik tetap tersembunyi */
+    body[data-view="stats"] #statsSideCard { display: block !important; }
+
+    /* Statistik: teks abu-abu dipertegas (sebelumnya terlalu gelap) */
+    body[data-view="stats"] #widgetsCol { --text-dim: #c0c8d8; --text-faint: #a1aabd; }
+    body[data-view="stats"] #widgetsCol #heatmapMonthLabel { font-size: 12px !important; color: var(--text-dim); }
+    body[data-view="stats"] #widgetsCol button[onclick^="changeHeatmapMonth"] {
+        width: 30px !important; height: 30px !important; font-size: 20px !important; line-height: 1;
+        color: var(--text) !important; border-color: #3a4156 !important;
+    }
+    #heatmapCalendar { -webkit-user-select: none; user-select: none; }
+
+    /* Profil */
+    body[data-view="profil"] #profilePage { display: flex !important; flex-direction: column; gap: 6px; }
+    #profilePage .porto-card { padding: 0; overflow: hidden; }
+    .pf-head { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 16px 22px !important; text-align: center; }
+    .pf-head .avatar { margin-bottom: 8px; }
+    /* background profil: foto profil (diburamkan halus) atau gambar pilihan sendiri */
+    .pf-head { position: relative; isolation: isolate; }
+    .pf-head .pf-bg { position: absolute; inset: 0; z-index: -2; background: var(--pf-bg) center / cover no-repeat; }
+    .pf-head.bg-photo .pf-bg { inset: -28px; filter: blur(22px) saturate(1.3); }
+    .pf-head .pf-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(6, 7, 11, .2) 0%, rgba(6, 7, 11, .78) 100%); }
+    .pf-head.has-bg { padding-top: 40px !important; }
+    .pf-head.has-bg .avatar { box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 10px 26px rgba(0, 0, 0, .45); }
+    .pf-head.has-bg .pf-name { text-shadow: 0 2px 10px rgba(0, 0, 0, .55); }
+    .pf-head.has-bg .pf-id { color: rgba(255, 255, 255, .82); text-shadow: 0 1px 6px rgba(0, 0, 0, .55); }
+    .pf-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; line-height: 1.15; }
+    .pf-id { font-size: 12px; color: var(--text-dim); }
+    .pf-title { padding: 14px 14px 8px; font-size: 12px; font-weight: 600; color: var(--text-faint); }
+    .pf-row {
+        display: flex; align-items: center; gap: 12px; width: 100%;
+        padding: 14px; background: none; border: 0; border-top: 1px solid var(--border-soft);
+        color: var(--text); text-align: left; cursor: pointer;
+        transition: background .12s ease;
+    }
+    .pf-title + .pf-row { border-top: 0; }
+    a.pf-row { text-decoration: none; }
+    .pf-edit { padding: 4px 14px 14px; border-top: 1px solid var(--border-soft); }
+    .pf-edit p { margin: 10px 0 8px; font-size: 11px; line-height: 1.5; color: var(--text-dim); }
+    .pf-edit input { width: 100%; padding: 11px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); outline: none; }
+    .pf-edit input:focus { border-color: var(--accent); }
+    .pf-edit .pf-btns { display: flex; gap: 8px; margin-top: 10px; }
+    .pf-edit .pf-btns button { flex: 1; padding: 10px 0; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-dim); font-weight: 600; cursor: pointer; }
+    .pf-edit .pf-btns button.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .pf-row:hover, .pf-row:active { background: var(--surface-2); }
+    div.pf-row { cursor: default; }
+    div.pf-row:hover, div.pf-row:active { background: none; }
+    .pf-row .pf-label { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; }
+    .pf-row .pf-label small { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; color: var(--text-dim); }
+    .pf-row .pf-val { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .pf-row .pf-chev { color: var(--text-faint); display: flex; }
+    .pf-row.on-acct .pf-val { color: var(--accent-bright); }
+    .pf-row.danger { color: var(--loss); }
+    .pf-row.danger .pf-chev { color: var(--loss); opacity: .6; }
+
+    /* Bar menu bawah */
+    #bnav {
+        display: flex;
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+        padding: 6px 4px calc(10px + env(safe-area-inset-bottom, 0px));
+        background: rgba(12, 14, 21, .96);
+        -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+        border-top: 1px solid var(--border-soft);
+    }
+    #bnav button {
+        flex: 1; min-width: 0;
+        display: flex; flex-direction: column; align-items: center; gap: 4px;
+        padding: 0; background: none; border: 0; cursor: pointer;
+        color: var(--text-faint);
+        transition: color .15s ease;
+    }
+    #bnav button:hover { color: var(--text-dim); }
+    #bnav .bn-chip {
+        width: 46px; height: 30px; border-radius: 15px;
+        display: grid; place-items: center;
+        transition: background .18s ease, transform .12s ease;
+    }
+    #bnav button:active .bn-chip { transform: scale(.92); }
+    #bnav .bn-label { font-size: 10.5px !important; font-weight: 600; line-height: 1; letter-spacing: .01em; }
+    #bnav button.on { color: var(--text); }
+    #bnav button.on .bn-chip { background: var(--accent-dim); color: var(--accent-bright); }
+    #bnav .bn-chip .avatar { box-shadow: 0 0 0 1.5px var(--border); }
+    #bnav button.on .bn-chip .avatar { box-shadow: 0 0 0 1.5px var(--accent); }
+
+    /* tombol bulat "tambah trade" di halaman selain Beranda */
+    #bfab {
+        position: fixed; right: 14px; z-index: 44;
+        bottom: calc(var(--bnavH) + 16px + env(safe-area-inset-bottom, 0px));
+        width: 52px; height: 52px; border-radius: 50%;
+        place-items: center;
+        background: var(--accent); color: #ffffff; border: 0; cursor: pointer;
+        box-shadow: 0 10px 22px rgba(89,96,229, .26), 0 2px 8px rgba(0, 0, 0, .5);
+        transition: transform .12s ease, opacity .15s ease;
+    }
+    #bfab:active { transform: scale(.94); }
+    body[data-view="stats"] #bfab, body[data-view="rekap"] #bfab, body[data-view="riwayat"] #bfab { display: grid; }
+    body.kb-open #bfab { display: none !important; }
+
+    /* toast naik sedikit supaya tidak menutupi bar */
+    #toastHost { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--bnavH) + 12px) !important; }
+
+    /* baris yang disembunyikan oleh batas 6 baris di Beranda desktop */
+    .home-hide { display: none !important; }
+
+    /* ═════════ HP (< 768px) ═════════ */
+    @media (max-width: 767px) {
+        body[data-view="stats"] #tabBar, body[data-view="profil"] #tabBar { display: none !important; }
+        body[data-view="stats"] #statsToolbar .adv-head button,
+        body[data-view="stats"] .imp-proxy { display: none !important; }  /* Impor lama diganti tombol header */
+        /* HP Statistik: Impor massal → Lead & sorotan → Statistik Cepat → Kalender → Statistik lanjutan */
+        body[data-view="stats"] #statsImportHeader { display: block; order: -2; }
+        body[data-view="stats"] #statsSideCard { order: -1; }
+        body[data-view="stats"] #quickStatsCard { order: 0; }
+        body[data-view="stats"] #calendarCard { order: 1; }
+        body[data-view="stats"] #statsToolbar { order: 2; }
+
+        body[data-view="rekap"] #tabBar, body[data-view="riwayat"] #tabBar { top: env(safe-area-inset-top, 0px) !important; }
+
+        /* BERANDA = susunan lama: hero terkunci, form tenggelam ditutupi daftar riwayat yang naik.
+           Lembaran daftar diberi ruang bawah supaya baris terakhir tidak tertutup menu. */
+        body[data-view="home"] #colList { padding-bottom: calc(var(--bnavH) + 24px + env(safe-area-inset-bottom, 0px)) !important; }
+        body[data-view="home"] #widgetsCol { display: none !important; }
+
+        /* halaman lain: tanpa tumpukan terkunci, daftar jadi halaman biasa */
+        body:not([data-view="home"]) #colList {
+            background: transparent !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+            min-height: 0 !important;
+            padding-bottom: 0 !important;
+            z-index: auto !important;
+        }
+        body:not([data-view="home"]) main.relative { padding-bottom: calc(var(--bnavH) + 28px + env(safe-area-inset-bottom, 0px)) !important; }
+        body[data-view="stats"] main.relative,
+        body[data-view="rekap"] main.relative,
+        body[data-view="riwayat"] main.relative { padding-bottom: calc(var(--bnavH) + 84px + env(safe-area-inset-bottom, 0px)) !important; }
+
+        /* halaman Rekap & Riwayat: satu daftar per menu (tanpa geser). Beranda: dua tab yang bisa digeser kiri-kanan seperti semula */
+        body:not([data-view="home"]) #tabPager { overflow-x: hidden !important; height: auto !important; }
+        body[data-view="riwayat"] #tabPager > #rekapCardWrap,
+        body[data-view="rekap"] #tabPager > #riwayatCardWrap { display: none !important; }
+
+        /* hero & form: sudut membulat seperti kartu Riwayat, tapi tetap dekat tepi layar (6px) */
+        body .hero-panel, body #tradeForm {
+            border-radius: var(--r-box) !important;
+            border-left-width: 1px !important;
+            border-right-width: 1px !important;
+            margin-left: 6px !important;
+            margin-right: 6px !important;
+        }
+        /* curve equity: sedikit ruang di bawah, tidak mentok ke tepi bawah kartu */
+        body .hero-panel { padding-bottom: 10px !important; }
+
+        /* kartu rapat ke tepi layar */
+        #widgetsCol .porto-card { border-radius: 0 !important; border-left-width: 0 !important; border-right-width: 0 !important; }
+        #profilePage .porto-card { border-radius: 0 !important; border-left-width: 0 !important; border-right-width: 0 !important; }
+    }
+
+    /* ═════════ DESKTOP / TABLET (>= 768px) ═════════ */
+    @media (min-width: 768px) {
+        #bnav { justify-content: center; gap: 10px; }
+        #bnav button { flex: 0 1 150px; }
+        #bnav button:hover .bn-chip { background: var(--surface-2); }
+        #bnav button.on:hover .bn-chip { background: var(--accent-dim); }
+        main.relative { padding-bottom: calc(var(--bnavH) + 28px + env(safe-area-inset-bottom, 0px)) !important; }
+        body:not([data-view="home"]) main > div { grid-template-columns: minmax(0, 1fr) !important; }
+
+        /* Beranda: tiap kartu punya judul sendiri (pil tab disembunyikan). Rekap & Riwayat: header pil kuning, menempel di atas */
+        #tabBar { display: none !important; }
+        #rekapCard > div:first-child, #riwayatCard > div:first-child { display: flex !important; }
+        body[data-view="rekap"] #tabBar, body[data-view="riwayat"] #tabBar {
+            display: block !important; position: sticky !important; top: 0 !important; z-index: 30;
+            background: var(--bg); padding: 4px 0 6px; margin: 0 !important;
+        }
+        body[data-view="rekap"] #rekapCard > div:first-child, body[data-view="riwayat"] #riwayatCard > div:first-child { display: none !important; }
+
+        /* kartu tidak lagi setinggi 880px dengan scroll di dalam: tinggi mengikuti isi, halaman yang scroll */
+        #rekapCard, #riwayatCard { height: auto !important; }
+        #dailySummaryList, #tradeList { overflow: visible !important; flex: none !important; max-height: none !important; padding-right: 0 !important; }
+        #tabPager { display: flex !important; flex-direction: column; gap: 10px; height: auto !important; overflow: visible !important; margin-top: 0 !important; }
+        #colList { min-height: 0 !important; }
+        body[data-view] #widgetsCol, body[data-view] #profilePage { gap: 10px; }
+
+        /* Beranda rapi: kolom kanan setinggi kolom kiri (kartu Riwayat memanjang, tombol Lihat semua rata di dasar) */
+        body[data-view="home"] #colList { display: flex; flex-direction: column; }
+        body[data-view="home"] #tabPager { flex: 1 1 auto; }
+        body[data-view="home"] #riwayatCardWrap { display: flex !important; flex-direction: column; flex: 1 1 auto; }
+        body[data-view="home"] #riwayatCard { flex: 1 1 auto; }
+        body[data-view="home"] #riwayatCard .see-all { margin-top: auto; }
+        body[data-view="home"] #riwayatCard #tradeList { margin-bottom: 8px; }
+
+        /* BERANDA desktop: Rekap (atas) + Riwayat (bawah), masing-masing 7 baris, lalu tombol "Lihat semua".
+           Riwayat dipaksa mengisi sisa tinggi kolom supaya batas bawahnya rata dengan kalender di kolom kanan. */
+        body[data-view="home"] #rekapCardWrap { display: block !important; }
+        body[data-view="home"] #riwayatCardWrap { display: flex !important; flex-direction: column; flex: 1 1 auto; }
+        body[data-view="home"] #riwayatCard { flex: 1 1 auto; display: flex; flex-direction: column; }
+        body[data-view="home"] #heatmapCalendar { min-height: 300px; }
+        body[data-view="home"] #heatmapCalendar > div { grid-template-rows: auto repeat(6, minmax(44px, 1fr)) !important; }
+        body[data-view="home"] .see-all {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            width: 100%; margin-top: 8px; padding: 10px 0; border-radius: 12px; cursor: pointer;
+            background: var(--surface-2); border: 1px solid var(--border);
+            color: #a5a8ff; font-size: 12px; font-weight: 600;
+            transition: border-color .15s ease, background .15s ease;
+        }
+        body[data-view="home"] .see-all:hover { border-color: rgba(165,168,255, .45); background: var(--surface-3, var(--surface-2)); }
+
+        /* halaman Rekap & Riwayat: lebar penuh, satu kartu */
+        body[data-view="rekap"] #rekapCardWrap { display: block !important; }
+        body[data-view="rekap"] #riwayatCardWrap { display: none !important; }
+        body[data-view="riwayat"] #riwayatCardWrap { display: block !important; }
+        body[data-view="riwayat"] #rekapCardWrap { display: none !important; }
+    }
+
+    /* ═════════ DESKTOP LEBAR (>= 1024px) ═════════ */
+    @media (min-width: 1024px) {
+        #advInline { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+        /* Statistik desktop: "Lead & sorotan" di kiri bawah (lebar), kalender digeser ke kanan sampai ujung.
+           Ukuran kalender sengaja tetap (maks. 760px) supaya kotak tanggalnya tidak berubah. */
+        body[data-view="stats"] #widgetsCol {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 760px);
+            grid-template-areas: "imp imp" "adv adv" "quick cal" "side cal";
+            gap: 10px; align-items: start;
+        }
+        body[data-view="stats"] #statsImportHeader { display: block; grid-area: imp; }
+        body[data-view="stats"] #statsToolbar { grid-area: adv; }
+        body[data-view="stats"] #quickStatsCard { grid-area: quick; }
+        body[data-view="stats"] #calendarCard { grid-area: cal; justify-self: end; width: 100%; }
+        body[data-view="stats"] #statsSideCard { grid-area: side; display: block !important; }
+        body[data-view="stats"] #heatmapCalendar { max-width: none; margin-top: 0; }
+    }
+
+    /* Kalender di halaman Statistik (desktop): kotak tanggal tidak gepeng, kalender di tengah dengan lebar wajar */
+    @media (min-width: 768px) {
+        body[data-view="stats"] #heatmapCalendar { flex: none !important; width: 100%; max-width: 760px; margin: 4px auto 0; }
+        body[data-view="stats"] #heatmapCalendar > div { height: auto !important; grid-template-rows: auto !important; }
+        body[data-view="stats"] #heatmapCalendar .heat-cell { aspect-ratio: 1.3 / 1 !important; font-size: 13px !important; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        main.view-in { animation: none !important; }
+        #bnav, #bnav .bn-chip, #bfab { transition: none !important; }
+    }
+</style>
+
+<style id="beranda-redesign">
+    #heroAvg, #heroSpacer, #heroBackdrop, #fabBackdrop, .sheet-head { display: none; }
+
+    @keyframes sheetUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes bnFade { from { opacity: 0; } to { opacity: 1; } }
+
+    /* pil tab simetris: penanda tanpa bayangan (bayangan sebelumnya terpotong lembar daftar dan hanya ada di sisi aktif) */
+    #tabIndicator, body[data-view="riwayat"] #tabBtnRiwayat, body[data-view="rekap"] #tabBtnRekap { box-shadow: none !important; }
+    #tabSwitcher { padding: 4px; gap: 4px; }
+
+    #fltSort button { font-size: 11px !important; font-weight: 600; padding: 4px 12px; border-radius: 7px; border: 0; background: none; color: var(--text-dim); cursor: pointer; transition: background .15s ease, color .15s ease; }
+    #fltSort button.on { background: var(--accent); color: #ffffff; }
+
+    /* Dua tampilan Riwayat. Tombol di kartu & di modal memakai class yang sama, jadi selalu sinkron. */
+    .hist-view-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border-soft); }
+    .hist-view-switch button { font-size: 10px !important; font-weight: 600; line-height: 1; padding: 5px 10px; border: 0; border-radius: 6px; background: none; color: var(--text-dim); cursor: pointer; white-space: nowrap; transition: background .15s ease, color .15s ease; }
+    .hist-view-switch button.on { background: var(--accent); color: #ffffff; }
+    #histViewBar { margin-top: 2px; }
+
+    /* Lead & sorotan: baris lead bisa diketuk, langsung buka Riwayat yang sudah terfilter lead itu. */
+    .stat-lead-row { cursor: pointer; transition: box-shadow .15s ease, transform .12s ease; }
+    .stat-lead-row:hover { box-shadow: inset 0 0 0 1px rgba(89,96,229,.5); }
+    .stat-lead-row:active { transform: scale(.985); }
+
+    #fltReorder, #histQuickReorder { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding: 5px 10px; border-radius: 8px; border: 1px solid transparent; background: var(--surface-2); color: var(--text-dim); cursor: pointer; white-space: nowrap; transition: background .15s ease, color .15s ease; }
+    #fltReorder span, #histQuickReorder span { font-size: 11px; font-weight: 600; }
+    #fltReorder.on, #histQuickReorder.on { background: var(--accent-dim); color: var(--accent-bright); border-color: rgba(89, 96, 229, .55); }
+    body.reorder-on #tradeList > .row-card { position: relative; padding-left: 50px !important; }
+    .mv-btns { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 3px; }
+    .mv-btns button { width: 30px; height: 22px; padding: 0; border-radius: 7px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); cursor: pointer; }
+    .mv-btns button:disabled { opacity: .22; cursor: default; }
+    .mv-btns button:not(:disabled):active { background: var(--accent); border-color: var(--accent); }
+
+    /* Rekap: header "Rekap Harian" bisa diketuk untuk memilih rentang tanggal */
+    body[data-view="rekap"] #tabBtnRekap { pointer-events: auto !important; cursor: pointer; }
+    body[data-view="rekap"] #tabBtnRekap::before {
+        content: ''; display: inline-block; width: 15px; height: 15px; margin-right: 7px; vertical-align: -2px; background: currentColor;
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E") center / contain no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+    body[data-view="rekap"] #tabBtnRekap[data-range]::after { content: " · " attr(data-range); font-weight: 500; opacity: .9; }
+    .rk-hide { display: none !important; }
+    #rekapRange {
+        position: absolute; left: 6px; right: 6px; top: calc(100% - 2px); z-index: 40;
+        background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 10px 8px 8px;
+        box-shadow: 0 22px 44px rgba(0, 0, 0, .65);
+    }
+    #rekapRange .rk-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 6px; font-size: 12px; font-weight: 600; color: var(--text-dim); }
+    #rekapRange .rk-x { width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text-dim); font-size: 18px !important; line-height: 1; cursor: pointer; }
+    #rekapRange #rkInput { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+    #rekapRange .flatpickr-calendar.inline { margin: 0 auto; box-shadow: none; background: transparent; border: 0; }
+    #rekapRange .flatpickr-day.startRange, #rekapRange .flatpickr-day.endRange, #rekapRange .flatpickr-day.startRange:hover, #rekapRange .flatpickr-day.endRange:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    #rekapRange .flatpickr-day.inRange { background: rgba(89, 96, 229, .22); border-color: transparent; color: var(--text); box-shadow: -5px 0 0 rgba(89, 96, 229, .22), 5px 0 0 rgba(89, 96, 229, .22); }
+    #rekapRange .rk-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 2px; border-top: 1px solid var(--border-soft); margin-top: 6px; }
+    #rekapRange #rkLabel { font-size: 11px; color: var(--text-dim); }
+    #rekapRange #rkClear { font-size: 11px !important; font-weight: 600; padding: 6px 12px; border-radius: 9px; border: 0; background: var(--surface-2); color: var(--accent-bright); cursor: pointer; }
+    #rekapRange .rk-foot-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    #rekapRange #rkTotal { font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #rekapRange #rkTotal.g, #rekapSum .g, #riwayatSum .g { color: var(--profit); }
+    #rekapRange #rkTotal.r, #rekapSum .r, #riwayatSum .r { color: var(--loss); }
+    #rekapRange .flatpickr-calendar { touch-action: pan-y; }
+    /* Riwayat: kalender filter rentang memakai pola yang sama dengan header Rekap */
+    #fltDatePop .rk-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 6px; font-size: 12px; font-weight: 600; color: var(--text-dim); }
+    #fltDatePop .rk-x { width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text-dim); font-size: 18px !important; line-height: 1; cursor: pointer; }
+    #fltDatePop #fltCal { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+    #fltDatePop .flatpickr-calendar.inline { margin: 0 auto; box-shadow: none; background: transparent; border: 0; }
+    #fltDatePop .flatpickr-day.startRange, #fltDatePop .flatpickr-day.endRange, #fltDatePop .flatpickr-day.startRange:hover, #fltDatePop .flatpickr-day.endRange:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    #fltDatePop .flatpickr-day.inRange { background: rgba(89, 96, 229, .22); border-color: transparent; color: var(--text); box-shadow: -5px 0 0 rgba(89, 96, 229, .22), 5px 0 0 rgba(89, 96, 229, .22); }
+    #fltDatePop .flatpickr-calendar { touch-action: pan-y; }
+    #fltDatePop .rk-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 2px; border-top: 1px solid var(--border-soft); margin-top: 6px; }
+    #fltDatePop .rk-foot-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    #fltDatePop #fltDateLabel { font-size: 11px; color: var(--text-dim); }
+    #fltDatePop #fltDateClear { font-size: 11px !important; font-weight: 600; padding: 6px 12px; border-radius: 9px; border: 0; background: var(--surface-2); color: var(--accent-bright); cursor: pointer; }
+    #rekapSum, #riwayatSum { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 6px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+    #rekapSum.hidden, #riwayatSum.hidden { display: none; }
+    #rekapSum .rs-k, #riwayatSum .rs-k { font-size: 12px; font-weight: 600; color: var(--text); }
+    #rekapSum .rs-s, #riwayatSum .rs-s { margin-top: 3px; font-size: 10.5px; color: var(--text-dim); }
+    #rekapSum .rs-right, #riwayatSum .rs-right { text-align: right; }
+    #rekapSum .rs-v, #riwayatSum .rs-v { font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #rekapSum .rs-r, #riwayatSum .rs-r { margin-top: 2px; font-size: 10.5px; color: var(--text-dim); }
+    #rekapEmpty { font-size: 12px; color: var(--text-faint); text-align: center; padding: 22px 8px; }
+    /* Daftar kosong (mis.lead tanpa histori): tetap terlihat seperti kartu, bukan area hitam polos di HP */
+    #tradeList.riwayat-empty { min-height: 120px; display: flex; align-items: center; justify-content: center; background: var(--surface); border: 1px dashed var(--border); border-radius: 14px; }
+    #tradeList.riwayat-empty > p { padding: 12px 14px !important; }
+
+    /* ── tombol + mengambang (gaya Material: kotak membulat, ungu) ── */
+    #bfab {
+        width: 58px; height: 58px; border-radius: 18px;
+        background: var(--fab); color: #eaddff;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, .5), 0 2px 8px rgba(79, 55, 139, .45);
+    }
+
+    /* ── bar menu bawah: nuansa referensi (latar keunguan, pil aktif abu-ungu) ── */
+    #bnav { background: rgba(33, 30, 37, .97); border-top-color: rgba(255, 255, 255, .06); }
+    #bnav button { color: #cac4d0; }
+    #bnav button.on { color: #ffffff; }
+    #bnav button.on .bn-chip { background: #494458; color: #e8e0f7; }
+    #bnav .bn-chip .avatar { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .18); }
+    #bnav button.on .bn-chip .avatar { box-shadow: 0 0 0 1.5px #d0bcff; }
+
+    /* ═════════ HP: BERANDA ═════════ */
+    @media (max-width: 767px) {
+        :root { --heroTop: calc(6px + env(safe-area-inset-top, 0px)); --heroMinH: 126px; }
+        body[data-view="home"] #bfab { display: grid; }
+
+        /* ── isi hero: terpusat, gaya referensi ── */
+        .hero-panel > div.relative.flex { flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+        .hero-panel #totalPnlLabel { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
+        .hero-panel #statTotal { font-size: calc(32px + 14px * var(--hp, 0)); line-height: 1.05; }
+        .hero-panel #statTotalIdr { font-size: 13px; margin-top: 6px; }
+        .hero-panel #heroStats { width: 100%; gap: 8px; text-align: left; }
+        .hero-panel #heroStats > div { flex: 1 1 0; background: var(--surface-2); border-radius: 14px; padding: 9px 12px; }
+        .hero-panel #heroStats > div > div:first-child { font-size: 10px; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 4px; }
+        .hero-panel #heroStats > div > div:last-child { font-size: 15px !important; }
+
+        /* kotak rata-rata harian / mingguan / bulanan di dalam hero */
+        #heroAvg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; text-align: left; }
+        .hero-avg-tile { background: var(--surface-2); border-radius: 14px; padding: 10px 11px 9px; min-width: 0; }
+        .hero-avg-tile .k { font-size: 10.5px; color: var(--text-dim); }
+        .hero-avg-tile .v { margin-top: 6px; font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; }
+        .hero-avg-tile .v.g { color: var(--profit); }
+        .hero-avg-tile .v.r { color: var(--loss); }
+        .hero-avg-tile .s { margin-top: 3px; font-size: 10px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* ── Beranda: Total P&L menempel di atas (ukurannya TETAP); kurva & rata-rata ikut scroll biasa lalu hilang di bawahnya.
+              Tidak ada tinggi/posisi yang diubah lewat JS saat scroll, hanya transform/opacity, jadi mulus dan tidak ada celah. ── */
+        :root { --hHead: 100px; }
+        body[data-view="home"] main.relative { padding-top: var(--heroTop) !important; }
+        body[data-view="home"] #heroBackdrop {
+            display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 19; pointer-events: none; margin: 0 !important;
+            height: calc(var(--heroTop) + 1px + var(--hHead) + 7px * var(--hp, 0)); background: var(--bg);   /* di posisi awal berhenti tepat di bawah header (hero tampak satu kartu); makin di-scroll makin menutup celah */
+        }
+        body[data-view="home"] #heroSpacer { display: none; }
+        body[data-view="home"] .hero-panel::before { display: none; }          /* semburat warna di kartu dibuang supaya sama persis dengan header */
+        body[data-view="home"] .hero-panel {
+            position: relative !important; z-index: auto !important; overflow: hidden;
+            padding: calc(var(--hHead) + 6px) 14px 14px !important; border-radius: 22px !important; background: var(--surface) !important;
+        }
+        body[data-view="home"] #heroPnl {
+            position: fixed; top: var(--heroTop); left: 6px; right: 6px; height: calc(var(--hHead) + 1px); box-sizing: border-box; z-index: 21;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+            background: var(--surface);
+            border: 1px solid var(--border); border-bottom-color: rgba(40, 50, 74, var(--hp, 0));
+            border-radius: 22px 22px calc(22px * var(--hp, 0)) calc(22px * var(--hp, 0));
+        }
+        body[data-view="home"] .hero-panel.holding { transform: none !important; }
+        body[data-view="home"] #heroPnl::after {
+            content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+            background: linear-gradient(90deg, rgba(89, 96, 229, .26), rgba(89, 96, 229, .08));
+            transform: scaleX(0); transform-origin: left; transition: transform .25s ease;
+        }
+        body[data-view="home"] .hero-panel.holding #heroPnl::after { transform: scaleX(1); transition: transform var(--hold-ms, 500ms) linear; }
+        body[data-view="home"] #statTotal { font-size: 32px; transform: scale(calc(.78 + .22 * var(--hp, 0))); transform-origin: center; will-change: transform; }   /* 25px saat diam, 32px saat hero mengecil */
+        body[data-view="home"] #statTotalIdr { transform: translateY(calc((1 - var(--hp, 0)) * -4px)); }
+        body[data-view="home"] #equityCurve { height: 84px; }
+        body[data-view="home"] #heroStats { opacity: clamp(0, calc(1 - var(--hp, 0) * 1.6), 1); }
+        body[data-view="home"] #heroCurveWrap { opacity: clamp(0, calc(1.1 - var(--hp, 0) * 1.6), 1); }
+        body[data-view="home"] #heroAvg { opacity: clamp(0, calc(1.2 - var(--hp, 0) * 1.6), 1); }
+
+        /* form tidak lagi tampil di Beranda: muncul lewat tombol + */
+        body[data-view="home"] #tradeForm { display: none; }
+        body[data-view="home"] #colList { min-height: calc(100dvh + 70px) !important; }
+        body[data-view="home"] #tabBar { top: calc(var(--heroTop) + var(--hHead) + 8px) !important; }
+        body[data-view="home"] #tabBar.is-stuck #tabSwitcher { transform: none !important; }
+        body[data-view="home"] #tabBar.is-stuck { box-shadow: none !important; }
+        body[data-view="home"] #tabBar.is-stuck::after { opacity: 0; }
+        body[data-view="home"] #tabBar.is-docked::after { opacity: 1; top: 100%; }
+
+        /* ── isian trade = lembar yang naik dari bawah ── */
+        body.fab-open #fabBackdrop { display: block; position: fixed; inset: 0; margin: 0 !important; z-index: 65; background: rgba(4, 6, 12, .62); animation: bnFade .2s ease; }
+        html body.fab-open #tradeForm {
+            display: block !important; position: fixed !important; top: auto !important; left: 0; right: 0; bottom: max(var(--navActual, 66px), var(--kbInset, 0px));
+            z-index: 70; margin: 0 !important; max-height: calc(92dvh - max(var(--navActual, 66px), var(--kbInset, 0px))); overflow-y: auto;
+            border-radius: 24px 24px 0 0 !important; border-width: 1px 0 0 0 !important;
+            padding: 6px 14px 18px !important;
+            transform: none !important; opacity: 1 !important; animation: sheetUp .26s var(--g-ease);
+            box-shadow: 0 -20px 50px rgba(0, 0, 0, .6);
+        }
+        body.fab-open .sheet-head { display: flex; position: relative; align-items: center; justify-content: space-between; padding: 16px 2px 2px; }
+        .sheet-grab { position: absolute; top: 4px; left: 50%; width: 38px; height: 4px; border-radius: 2px; background: var(--border); transform: translateX(-50%); }
+        .sheet-title { font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; }
+        .sheet-x { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text-dim); display: grid; place-items: center; cursor: pointer; font-size: 20px !important; line-height: 1; }
+        body.fab-open #bfab { display: none !important; }
+    }
+</style>
+
 </head>
 <body class="relative" data-view="home">
     <div class="bg-glow"></div>
@@ -6447,12 +6981,7 @@
         });
     })();
     </script>
-<!-- PERBAIKAN input Pairs: daftar saran sendiri menggantikan saran bawaan browser -->
-    <style>
-        #pair:-webkit-autofill, #pair:-webkit-autofill:hover, #pair:-webkit-autofill:focus { -webkit-text-fill-color: var(--text); caret-color: var(--text); box-shadow: 0 0 0 1000px var(--bg) inset; transition: background-color 99999s ease-out 0s; }
-        #pairSuggest div[data-v] { padding: 9px 12px; font-size: 13px; border-radius: 8px; cursor: pointer; }
-        #pairSuggest div[data-v]:hover, #pairSuggest div[data-v].on { background: var(--surface-2); }
-    </style>
+
     <script>
     (function () {
         const inp = document.getElementById('pair'); if (!inp) return;
@@ -6588,531 +7117,10 @@
         }, { passive: true });
     })();
     </script>
-<!-- Sudut membulat: tombol Simpan position, kartu Rekap harian, kartu Riwayat trade. Ubah angka di bawah untuk lebih bulat / lebih kotak. -->
-    <style>
-        :root { --r-box: 9px; }
-        #submitBtn, #rekapCard, #riwayatCard, .day-row-bar, .row-card { border-radius: var(--r-box) !important; }
-        /* tab Rekap Harian / Riwayat Trade: dari pil bulat penuh jadi kotak membulat. Kotak luar = --r-box, isi (penanda kuning & tombol) sedikit lebih kecil supaya sejajar */
-        #tabSwitcher { border-radius: var(--r-box) !important; }
-        #tabIndicator, #tabBtnRekap, #tabBtnRiwayat { border-radius: calc(var(--r-box) - 2px) !important; }
-    </style>
-<!-- ═════════════ MENU BAWAH (HP): Beranda · Statistik · Rekap · Riwayat · Profil ═════════════
-     Hanya aktif di layar < 768px. Desktop tidak berubah sama sekali.
-     Satu halaman tampil per menu; semua fungsi lama (form, rekap, riwayat, share card, kalender) dipakai apa adanya. -->
-<style id="bottom-nav">
-    #bfab, #profilePage, #statsToolbar, .see-all { display: none; }
-    :root { --bnavH: 60px; }
 
-    @keyframes bnViewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-    /* ═════════ BERLAKU DI SEMUA UKURAN LAYAR (HP & desktop) ═════════ */
 
-    /* pengganti: tombol profil di atas (laci statistik lama sudah dihapus) */
-    #appHeader { display: none !important; }
-    main.view-in { animation: bnViewIn .22s var(--g-ease) backwards; }
 
-    /* Pil kuning satu judul di halaman Rekap ("Rekap Harian") dan Riwayat ("Riwayat Trade"), sama persis dengan pil tab lama.
-       Pil menempel di paling atas layar dan tetap terlihat saat daftar di-scroll.
-       Beranda (HP) memakai pil asli dua tab: Rekap Harian | Riwayat Trade, isinya bisa digeser kiri-kanan. */
-    body[data-view="rekap"] #tabIndicator, body[data-view="riwayat"] #tabIndicator,
-    body[data-view="riwayat"] #tabBtnRekap,
-    body[data-view="rekap"] #tabBtnRiwayat { display: none !important; }
-    body[data-view="riwayat"] #tabBtnRiwayat, body[data-view="rekap"] #tabBtnRekap {
-        background: #5960e5;                       /* amber-500, sama dengan penanda kuning lama */
-        color: #ffffff !important;
-        box-shadow: 0 10px 15px -3px rgba(89,96,229, .25), 0 4px 6px -4px rgba(89,96,229, .25);
-        pointer-events: none;
-    }
-
-    /* halaman mana yang tampil */
-    body[data-view="home"] #profilePage { display: none !important; }
-    body[data-view="stats"]   .hero-panel, body[data-view="stats"] #tradeForm, body[data-view="stats"] #colList, body[data-view="stats"] #profilePage { display: none !important; }
-    body[data-view="rekap"]   .hero-panel, body[data-view="rekap"] #tradeForm, body[data-view="rekap"] #widgetsCol, body[data-view="rekap"] #profilePage,
-    body[data-view="riwayat"] .hero-panel, body[data-view="riwayat"] #tradeForm, body[data-view="riwayat"] #widgetsCol, body[data-view="riwayat"] #profilePage { display: none !important; }
-    body[data-view="profil"]  .hero-panel, body[data-view="profil"] #tradeForm, body[data-view="profil"] #colList, body[data-view="profil"] #widgetsCol { display: none !important; }
-
-    /* filter (cari pair, side, hasil, kalender) hanya ada di menu Riwayat, tidak di Beranda */
-    body[data-view="home"] #fltBar { display: none !important; }
-
-    /* Statistik & kalender */
-    body[data-view="stats"] #widgetsCol { display: flex !important; flex-direction: column; gap: 6px; }
-    #widgetsCol > * { margin: 0 !important; }
-    body[data-view="stats"] #statsToolbar { display: block; padding: 14px; }
-    .adv-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-    .adv-head button { background: none; border: 0; padding: 4px 0; margin: -4px 0; cursor: pointer; color: var(--text-dim); }
-    .adv-head button span { font-size: 11px; font-weight: 600; }
-    #advInline { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .adv-box { background: var(--surface-2); border-radius: 12px; padding: 10px; min-width: 0; }
-    .adv-box .k { font-size: 10px; color: var(--text-dim); }
-    .adv-box .v { margin-top: 2px; font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .adv-box .v.g { color: var(--profit); }
-    .adv-box .v.r { color: var(--loss); }
-    .adv-empty { grid-column: 1 / -1; text-align: center; font-size: 12px; color: var(--text-faint); padding: 16px 0; }
-    #widgetsCol .adv-orig { display: none !important; }
-    /* Popup pilih lead di Riwayat: nama panjang (China/Korea/Jepang) tidak boleh kepotong */
-    #fltLeadPop { width: min(300px, calc(100vw - 32px)) !important; max-height: 280px !important; }
-    /* Modal filter Riwayat: popup di dalamnya jadi blok statis (tidak terpotong) seperti modal Impor */
-    #riwayatFilterModal #fltLeadPop { position: static !important; width: 100% !important; max-height: 220px !important; margin-top: 8px; }
-    #riwayatFilterModal #fltDatePop { position: static !important; width: 100% !important; margin-top: 8px; }
-    #riwayatFilterModal #fltBar { position: static; }
-    #riwayatFilterModal #fltLeadBtn { max-width: none !important; }
-    #riwayatFilterModal #fltSort { margin-left: auto; }
-    #riwayatFilterModal #fltReorder { margin-left: 0 !important; }
-    /* Bar filter ringkas di bawah header Riwayat: satu baris, lead + atur urutan saja. */
-    #histQuickBar { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; }
-    #histQuickLeadBtn { min-width: 0; flex: 1 1 auto; height: 30px; }
-    #histQuickLeadPop { position: fixed; z-index: 96; max-height: 280px; overflow-y: auto; }
-    #riwayatFilterModal .rk-x, .rk-x { width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text-dim); font-size: 18px !important; line-height: 1; cursor: pointer; }
-    /* Header Riwayat Trade bisa diketuk untuk membuka modal filter, sama seperti header Rekap */
-    body[data-view="riwayat"] #tabBtnRiwayat { pointer-events: auto !important; cursor: pointer; }
-    body[data-view="riwayat"] #tabBtnRiwayat::before {
-        content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; background: currentColor;
-        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16M7 12h10M10 19h4'/%3E%3C/svg%3E") center / contain no-repeat;
-        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16M7 12h10M10 19h4'/%3E%3C/svg%3E") center / contain no-repeat;
-    }
-    body[data-view="riwayat"] #tabBtnRiwayat[data-filter]::after { content: " · " attr(data-filter); font-weight: 500; opacity: .9; }
-    #statsImportHeader { display: none; }                         /* ditampilkan per-view di bawah */
-    /* Impor lama (di judul Statistik lanjutan / kartu Statistik) diganti header tersendiri */
-    body[data-view="stats"] #statsToolbar .adv-head button[data-proxy="Impor"],
-    body[data-view="stats"] .imp-proxy { display: none !important; }
-    #statsImportHeader button {
-        width: 100%; height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px;
-        border: 1px solid var(--border); border-radius: var(--r-box); background: var(--surface-2);
-        color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-    #statsImportHeader button svg { color: var(--accent-bright); }
-    #statsSideCard { display: none !important; }                  /* di luar Statistik tetap tersembunyi */
-    body[data-view="stats"] #statsSideCard { display: block !important; }
-
-    /* Statistik: teks abu-abu dipertegas (sebelumnya terlalu gelap) */
-    body[data-view="stats"] #widgetsCol { --text-dim: #c0c8d8; --text-faint: #a1aabd; }
-    body[data-view="stats"] #widgetsCol #heatmapMonthLabel { font-size: 12px !important; color: var(--text-dim); }
-    body[data-view="stats"] #widgetsCol button[onclick^="changeHeatmapMonth"] {
-        width: 30px !important; height: 30px !important; font-size: 20px !important; line-height: 1;
-        color: var(--text) !important; border-color: #3a4156 !important;
-    }
-    #heatmapCalendar { -webkit-user-select: none; user-select: none; }
-
-    /* Profil */
-    body[data-view="profil"] #profilePage { display: flex !important; flex-direction: column; gap: 6px; }
-    #profilePage .porto-card { padding: 0; overflow: hidden; }
-    .pf-head { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 16px 22px !important; text-align: center; }
-    .pf-head .avatar { margin-bottom: 8px; }
-    /* background profil: foto profil (diburamkan halus) atau gambar pilihan sendiri */
-    .pf-head { position: relative; isolation: isolate; }
-    .pf-head .pf-bg { position: absolute; inset: 0; z-index: -2; background: var(--pf-bg) center / cover no-repeat; }
-    .pf-head.bg-photo .pf-bg { inset: -28px; filter: blur(22px) saturate(1.3); }
-    .pf-head .pf-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(6, 7, 11, .2) 0%, rgba(6, 7, 11, .78) 100%); }
-    .pf-head.has-bg { padding-top: 40px !important; }
-    .pf-head.has-bg .avatar { box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 10px 26px rgba(0, 0, 0, .45); }
-    .pf-head.has-bg .pf-name { text-shadow: 0 2px 10px rgba(0, 0, 0, .55); }
-    .pf-head.has-bg .pf-id { color: rgba(255, 255, 255, .82); text-shadow: 0 1px 6px rgba(0, 0, 0, .55); }
-    .pf-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; line-height: 1.15; }
-    .pf-id { font-size: 12px; color: var(--text-dim); }
-    .pf-title { padding: 14px 14px 8px; font-size: 12px; font-weight: 600; color: var(--text-faint); }
-    .pf-row {
-        display: flex; align-items: center; gap: 12px; width: 100%;
-        padding: 14px; background: none; border: 0; border-top: 1px solid var(--border-soft);
-        color: var(--text); text-align: left; cursor: pointer;
-        transition: background .12s ease;
-    }
-    .pf-title + .pf-row { border-top: 0; }
-    a.pf-row { text-decoration: none; }
-    .pf-edit { padding: 4px 14px 14px; border-top: 1px solid var(--border-soft); }
-    .pf-edit p { margin: 10px 0 8px; font-size: 11px; line-height: 1.5; color: var(--text-dim); }
-    .pf-edit input { width: 100%; padding: 11px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); outline: none; }
-    .pf-edit input:focus { border-color: var(--accent); }
-    .pf-edit .pf-btns { display: flex; gap: 8px; margin-top: 10px; }
-    .pf-edit .pf-btns button { flex: 1; padding: 10px 0; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-dim); font-weight: 600; cursor: pointer; }
-    .pf-edit .pf-btns button.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
-    .pf-row:hover, .pf-row:active { background: var(--surface-2); }
-    div.pf-row { cursor: default; }
-    div.pf-row:hover, div.pf-row:active { background: none; }
-    .pf-row .pf-label { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; }
-    .pf-row .pf-label small { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; color: var(--text-dim); }
-    .pf-row .pf-val { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
-    .pf-row .pf-chev { color: var(--text-faint); display: flex; }
-    .pf-row.on-acct .pf-val { color: var(--accent-bright); }
-    .pf-row.danger { color: var(--loss); }
-    .pf-row.danger .pf-chev { color: var(--loss); opacity: .6; }
-
-    /* Bar menu bawah */
-    #bnav {
-        display: flex;
-        position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
-        padding: 6px 4px calc(10px + env(safe-area-inset-bottom, 0px));
-        background: rgba(12, 14, 21, .96);
-        -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-        border-top: 1px solid var(--border-soft);
-    }
-    #bnav button {
-        flex: 1; min-width: 0;
-        display: flex; flex-direction: column; align-items: center; gap: 4px;
-        padding: 0; background: none; border: 0; cursor: pointer;
-        color: var(--text-faint);
-        transition: color .15s ease;
-    }
-    #bnav button:hover { color: var(--text-dim); }
-    #bnav .bn-chip {
-        width: 46px; height: 30px; border-radius: 15px;
-        display: grid; place-items: center;
-        transition: background .18s ease, transform .12s ease;
-    }
-    #bnav button:active .bn-chip { transform: scale(.92); }
-    #bnav .bn-label { font-size: 10.5px !important; font-weight: 600; line-height: 1; letter-spacing: .01em; }
-    #bnav button.on { color: var(--text); }
-    #bnav button.on .bn-chip { background: var(--accent-dim); color: var(--accent-bright); }
-    #bnav .bn-chip .avatar { box-shadow: 0 0 0 1.5px var(--border); }
-    #bnav button.on .bn-chip .avatar { box-shadow: 0 0 0 1.5px var(--accent); }
-
-    /* tombol bulat "tambah trade" di halaman selain Beranda */
-    #bfab {
-        position: fixed; right: 14px; z-index: 44;
-        bottom: calc(var(--bnavH) + 16px + env(safe-area-inset-bottom, 0px));
-        width: 52px; height: 52px; border-radius: 50%;
-        place-items: center;
-        background: var(--accent); color: #ffffff; border: 0; cursor: pointer;
-        box-shadow: 0 10px 22px rgba(89,96,229, .26), 0 2px 8px rgba(0, 0, 0, .5);
-        transition: transform .12s ease, opacity .15s ease;
-    }
-    #bfab:active { transform: scale(.94); }
-    body[data-view="stats"] #bfab, body[data-view="rekap"] #bfab, body[data-view="riwayat"] #bfab { display: grid; }
-    body.kb-open #bfab { display: none !important; }
-
-    /* toast naik sedikit supaya tidak menutupi bar */
-    #toastHost { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--bnavH) + 12px) !important; }
-
-    /* baris yang disembunyikan oleh batas 6 baris di Beranda desktop */
-    .home-hide { display: none !important; }
-
-    /* ═════════ HP (< 768px) ═════════ */
-    @media (max-width: 767px) {
-        body[data-view="stats"] #tabBar, body[data-view="profil"] #tabBar { display: none !important; }
-        body[data-view="stats"] #statsToolbar .adv-head button,
-        body[data-view="stats"] .imp-proxy { display: none !important; }  /* Impor lama diganti tombol header */
-        /* HP Statistik: Impor massal → Lead & sorotan → Statistik Cepat → Kalender → Statistik lanjutan */
-        body[data-view="stats"] #statsImportHeader { display: block; order: -2; }
-        body[data-view="stats"] #statsSideCard { order: -1; }
-        body[data-view="stats"] #quickStatsCard { order: 0; }
-        body[data-view="stats"] #calendarCard { order: 1; }
-        body[data-view="stats"] #statsToolbar { order: 2; }
-
-        body[data-view="rekap"] #tabBar, body[data-view="riwayat"] #tabBar { top: env(safe-area-inset-top, 0px) !important; }
-
-        /* BERANDA = susunan lama: hero terkunci, form tenggelam ditutupi daftar riwayat yang naik.
-           Lembaran daftar diberi ruang bawah supaya baris terakhir tidak tertutup menu. */
-        body[data-view="home"] #colList { padding-bottom: calc(var(--bnavH) + 24px + env(safe-area-inset-bottom, 0px)) !important; }
-        body[data-view="home"] #widgetsCol { display: none !important; }
-
-        /* halaman lain: tanpa tumpukan terkunci, daftar jadi halaman biasa */
-        body:not([data-view="home"]) #colList {
-            background: transparent !important;
-            box-shadow: none !important;
-            border-radius: 0 !important;
-            min-height: 0 !important;
-            padding-bottom: 0 !important;
-            z-index: auto !important;
-        }
-        body:not([data-view="home"]) main.relative { padding-bottom: calc(var(--bnavH) + 28px + env(safe-area-inset-bottom, 0px)) !important; }
-        body[data-view="stats"] main.relative,
-        body[data-view="rekap"] main.relative,
-        body[data-view="riwayat"] main.relative { padding-bottom: calc(var(--bnavH) + 84px + env(safe-area-inset-bottom, 0px)) !important; }
-
-        /* halaman Rekap & Riwayat: satu daftar per menu (tanpa geser). Beranda: dua tab yang bisa digeser kiri-kanan seperti semula */
-        body:not([data-view="home"]) #tabPager { overflow-x: hidden !important; height: auto !important; }
-        body[data-view="riwayat"] #tabPager > #rekapCardWrap,
-        body[data-view="rekap"] #tabPager > #riwayatCardWrap { display: none !important; }
-
-        /* hero & form: sudut membulat seperti kartu Riwayat, tapi tetap dekat tepi layar (6px) */
-        body .hero-panel, body #tradeForm {
-            border-radius: var(--r-box) !important;
-            border-left-width: 1px !important;
-            border-right-width: 1px !important;
-            margin-left: 6px !important;
-            margin-right: 6px !important;
-        }
-        /* curve equity: sedikit ruang di bawah, tidak mentok ke tepi bawah kartu */
-        body .hero-panel { padding-bottom: 10px !important; }
-
-        /* kartu rapat ke tepi layar */
-        #widgetsCol .porto-card { border-radius: 0 !important; border-left-width: 0 !important; border-right-width: 0 !important; }
-        #profilePage .porto-card { border-radius: 0 !important; border-left-width: 0 !important; border-right-width: 0 !important; }
-    }
-
-    /* ═════════ DESKTOP / TABLET (>= 768px) ═════════ */
-    @media (min-width: 768px) {
-        #bnav { justify-content: center; gap: 10px; }
-        #bnav button { flex: 0 1 150px; }
-        #bnav button:hover .bn-chip { background: var(--surface-2); }
-        #bnav button.on:hover .bn-chip { background: var(--accent-dim); }
-        main.relative { padding-bottom: calc(var(--bnavH) + 28px + env(safe-area-inset-bottom, 0px)) !important; }
-        body:not([data-view="home"]) main > div { grid-template-columns: minmax(0, 1fr) !important; }
-
-        /* Beranda: tiap kartu punya judul sendiri (pil tab disembunyikan). Rekap & Riwayat: header pil kuning, menempel di atas */
-        #tabBar { display: none !important; }
-        #rekapCard > div:first-child, #riwayatCard > div:first-child { display: flex !important; }
-        body[data-view="rekap"] #tabBar, body[data-view="riwayat"] #tabBar {
-            display: block !important; position: sticky !important; top: 0 !important; z-index: 30;
-            background: var(--bg); padding: 4px 0 6px; margin: 0 !important;
-        }
-        body[data-view="rekap"] #rekapCard > div:first-child, body[data-view="riwayat"] #riwayatCard > div:first-child { display: none !important; }
-
-        /* kartu tidak lagi setinggi 880px dengan scroll di dalam: tinggi mengikuti isi, halaman yang scroll */
-        #rekapCard, #riwayatCard { height: auto !important; }
-        #dailySummaryList, #tradeList { overflow: visible !important; flex: none !important; max-height: none !important; padding-right: 0 !important; }
-        #tabPager { display: flex !important; flex-direction: column; gap: 10px; height: auto !important; overflow: visible !important; margin-top: 0 !important; }
-        #colList { min-height: 0 !important; }
-        body[data-view] #widgetsCol, body[data-view] #profilePage { gap: 10px; }
-
-        /* Beranda rapi: kolom kanan setinggi kolom kiri (kartu Riwayat memanjang, tombol Lihat semua rata di dasar) */
-        body[data-view="home"] #colList { display: flex; flex-direction: column; }
-        body[data-view="home"] #tabPager { flex: 1 1 auto; }
-        body[data-view="home"] #riwayatCardWrap { display: flex !important; flex-direction: column; flex: 1 1 auto; }
-        body[data-view="home"] #riwayatCard { flex: 1 1 auto; }
-        body[data-view="home"] #riwayatCard .see-all { margin-top: auto; }
-        body[data-view="home"] #riwayatCard #tradeList { margin-bottom: 8px; }
-
-        /* BERANDA desktop: Rekap (atas) + Riwayat (bawah), masing-masing 7 baris, lalu tombol "Lihat semua".
-           Riwayat dipaksa mengisi sisa tinggi kolom supaya batas bawahnya rata dengan kalender di kolom kanan. */
-        body[data-view="home"] #rekapCardWrap { display: block !important; }
-        body[data-view="home"] #riwayatCardWrap { display: flex !important; flex-direction: column; flex: 1 1 auto; }
-        body[data-view="home"] #riwayatCard { flex: 1 1 auto; display: flex; flex-direction: column; }
-        body[data-view="home"] #heatmapCalendar { min-height: 300px; }
-        body[data-view="home"] #heatmapCalendar > div { grid-template-rows: auto repeat(6, minmax(44px, 1fr)) !important; }
-        body[data-view="home"] .see-all {
-            display: flex; align-items: center; justify-content: center; gap: 6px;
-            width: 100%; margin-top: 8px; padding: 10px 0; border-radius: 12px; cursor: pointer;
-            background: var(--surface-2); border: 1px solid var(--border);
-            color: #a5a8ff; font-size: 12px; font-weight: 600;
-            transition: border-color .15s ease, background .15s ease;
-        }
-        body[data-view="home"] .see-all:hover { border-color: rgba(165,168,255, .45); background: var(--surface-3, var(--surface-2)); }
-
-        /* halaman Rekap & Riwayat: lebar penuh, satu kartu */
-        body[data-view="rekap"] #rekapCardWrap { display: block !important; }
-        body[data-view="rekap"] #riwayatCardWrap { display: none !important; }
-        body[data-view="riwayat"] #riwayatCardWrap { display: block !important; }
-        body[data-view="riwayat"] #rekapCardWrap { display: none !important; }
-    }
-
-    /* ═════════ DESKTOP LEBAR (>= 1024px) ═════════ */
-    @media (min-width: 1024px) {
-        #advInline { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-
-        /* Statistik desktop: "Lead & sorotan" di kiri bawah (lebar), kalender digeser ke kanan sampai ujung.
-           Ukuran kalender sengaja tetap (maks. 760px) supaya kotak tanggalnya tidak berubah. */
-        body[data-view="stats"] #widgetsCol {
-            display: grid !important;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 760px);
-            grid-template-areas: "imp imp" "adv adv" "quick cal" "side cal";
-            gap: 10px; align-items: start;
-        }
-        body[data-view="stats"] #statsImportHeader { display: block; grid-area: imp; }
-        body[data-view="stats"] #statsToolbar { grid-area: adv; }
-        body[data-view="stats"] #quickStatsCard { grid-area: quick; }
-        body[data-view="stats"] #calendarCard { grid-area: cal; justify-self: end; width: 100%; }
-        body[data-view="stats"] #statsSideCard { grid-area: side; display: block !important; }
-        body[data-view="stats"] #heatmapCalendar { max-width: none; margin-top: 0; }
-    }
-
-    /* Kalender di halaman Statistik (desktop): kotak tanggal tidak gepeng, kalender di tengah dengan lebar wajar */
-    @media (min-width: 768px) {
-        body[data-view="stats"] #heatmapCalendar { flex: none !important; width: 100%; max-width: 760px; margin: 4px auto 0; }
-        body[data-view="stats"] #heatmapCalendar > div { height: auto !important; grid-template-rows: auto !important; }
-        body[data-view="stats"] #heatmapCalendar .heat-cell { aspect-ratio: 1.3 / 1 !important; font-size: 13px !important; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        main.view-in { animation: none !important; }
-        #bnav, #bnav .bn-chip, #bfab { transition: none !important; }
-    }
-</style>
-
-<style id="beranda-redesign">
-    #heroAvg, #heroSpacer, #heroBackdrop, #fabBackdrop, .sheet-head { display: none; }
-
-    @keyframes sheetUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
-    @keyframes bnFade { from { opacity: 0; } to { opacity: 1; } }
-
-    /* pil tab simetris: penanda tanpa bayangan (bayangan sebelumnya terpotong lembar daftar dan hanya ada di sisi aktif) */
-    #tabIndicator, body[data-view="riwayat"] #tabBtnRiwayat, body[data-view="rekap"] #tabBtnRekap { box-shadow: none !important; }
-    #tabSwitcher { padding: 4px; gap: 4px; }
-
-    #fltSort button { font-size: 11px !important; font-weight: 600; padding: 4px 12px; border-radius: 7px; border: 0; background: none; color: var(--text-dim); cursor: pointer; transition: background .15s ease, color .15s ease; }
-    #fltSort button.on { background: var(--accent); color: #ffffff; }
-
-    /* Dua tampilan Riwayat. Tombol di kartu & di modal memakai class yang sama, jadi selalu sinkron. */
-    .hist-view-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border-soft); }
-    .hist-view-switch button { font-size: 10px !important; font-weight: 600; line-height: 1; padding: 5px 10px; border: 0; border-radius: 6px; background: none; color: var(--text-dim); cursor: pointer; white-space: nowrap; transition: background .15s ease, color .15s ease; }
-    .hist-view-switch button.on { background: var(--accent); color: #ffffff; }
-    #histViewBar { margin-top: 2px; }
-
-    /* Lead & sorotan: baris lead bisa diketuk, langsung buka Riwayat yang sudah terfilter lead itu. */
-    .stat-lead-row { cursor: pointer; transition: box-shadow .15s ease, transform .12s ease; }
-    .stat-lead-row:hover { box-shadow: inset 0 0 0 1px rgba(89,96,229,.5); }
-    .stat-lead-row:active { transform: scale(.985); }
-
-    #fltReorder, #histQuickReorder { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding: 5px 10px; border-radius: 8px; border: 1px solid transparent; background: var(--surface-2); color: var(--text-dim); cursor: pointer; white-space: nowrap; transition: background .15s ease, color .15s ease; }
-    #fltReorder span, #histQuickReorder span { font-size: 11px; font-weight: 600; }
-    #fltReorder.on, #histQuickReorder.on { background: var(--accent-dim); color: var(--accent-bright); border-color: rgba(89, 96, 229, .55); }
-    body.reorder-on #tradeList > .row-card { position: relative; padding-left: 50px !important; }
-    .mv-btns { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 3px; }
-    .mv-btns button { width: 30px; height: 22px; padding: 0; border-radius: 7px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); cursor: pointer; }
-    .mv-btns button:disabled { opacity: .22; cursor: default; }
-    .mv-btns button:not(:disabled):active { background: var(--accent); border-color: var(--accent); }
-
-    /* Rekap: header "Rekap Harian" bisa diketuk untuk memilih rentang tanggal */
-    body[data-view="rekap"] #tabBtnRekap { pointer-events: auto !important; cursor: pointer; }
-    body[data-view="rekap"] #tabBtnRekap::before {
-        content: ''; display: inline-block; width: 15px; height: 15px; margin-right: 7px; vertical-align: -2px; background: currentColor;
-        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E") center / contain no-repeat;
-        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E") center / contain no-repeat;
-    }
-    body[data-view="rekap"] #tabBtnRekap[data-range]::after { content: " · " attr(data-range); font-weight: 500; opacity: .9; }
-    .rk-hide { display: none !important; }
-    #rekapRange {
-        position: absolute; left: 6px; right: 6px; top: calc(100% - 2px); z-index: 40;
-        background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 10px 8px 8px;
-        box-shadow: 0 22px 44px rgba(0, 0, 0, .65);
-    }
-    #rekapRange .rk-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 6px; font-size: 12px; font-weight: 600; color: var(--text-dim); }
-    #rekapRange .rk-x { width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text-dim); font-size: 18px !important; line-height: 1; cursor: pointer; }
-    #rekapRange #rkInput { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; border: 0; padding: 0; }
-    #rekapRange .flatpickr-calendar.inline { margin: 0 auto; box-shadow: none; background: transparent; border: 0; }
-    #rekapRange .flatpickr-day.startRange, #rekapRange .flatpickr-day.endRange, #rekapRange .flatpickr-day.startRange:hover, #rekapRange .flatpickr-day.endRange:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
-    #rekapRange .flatpickr-day.inRange { background: rgba(89, 96, 229, .22); border-color: transparent; color: var(--text); box-shadow: -5px 0 0 rgba(89, 96, 229, .22), 5px 0 0 rgba(89, 96, 229, .22); }
-    #rekapRange .rk-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 2px; border-top: 1px solid var(--border-soft); margin-top: 6px; }
-    #rekapRange #rkLabel { font-size: 11px; color: var(--text-dim); }
-    #rekapRange #rkClear { font-size: 11px !important; font-weight: 600; padding: 6px 12px; border-radius: 9px; border: 0; background: var(--surface-2); color: var(--accent-bright); cursor: pointer; }
-    #rekapRange .rk-foot-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    #rekapRange #rkTotal { font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
-    #rekapRange #rkTotal.g, #rekapSum .g, #riwayatSum .g { color: var(--profit); }
-    #rekapRange #rkTotal.r, #rekapSum .r, #riwayatSum .r { color: var(--loss); }
-    #rekapRange .flatpickr-calendar { touch-action: pan-y; }
-    /* Riwayat: kalender filter rentang memakai pola yang sama dengan header Rekap */
-    #fltDatePop .rk-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 6px; font-size: 12px; font-weight: 600; color: var(--text-dim); }
-    #fltDatePop .rk-x { width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text-dim); font-size: 18px !important; line-height: 1; cursor: pointer; }
-    #fltDatePop #fltCal { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; border: 0; padding: 0; }
-    #fltDatePop .flatpickr-calendar.inline { margin: 0 auto; box-shadow: none; background: transparent; border: 0; }
-    #fltDatePop .flatpickr-day.startRange, #fltDatePop .flatpickr-day.endRange, #fltDatePop .flatpickr-day.startRange:hover, #fltDatePop .flatpickr-day.endRange:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
-    #fltDatePop .flatpickr-day.inRange { background: rgba(89, 96, 229, .22); border-color: transparent; color: var(--text); box-shadow: -5px 0 0 rgba(89, 96, 229, .22), 5px 0 0 rgba(89, 96, 229, .22); }
-    #fltDatePop .flatpickr-calendar { touch-action: pan-y; }
-    #fltDatePop .rk-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 2px; border-top: 1px solid var(--border-soft); margin-top: 6px; }
-    #fltDatePop .rk-foot-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    #fltDatePop #fltDateLabel { font-size: 11px; color: var(--text-dim); }
-    #fltDatePop #fltDateClear { font-size: 11px !important; font-weight: 600; padding: 6px 12px; border-radius: 9px; border: 0; background: var(--surface-2); color: var(--accent-bright); cursor: pointer; }
-    #rekapSum, #riwayatSum { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 6px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
-    #rekapSum.hidden, #riwayatSum.hidden { display: none; }
-    #rekapSum .rs-k, #riwayatSum .rs-k { font-size: 12px; font-weight: 600; color: var(--text); }
-    #rekapSum .rs-s, #riwayatSum .rs-s { margin-top: 3px; font-size: 10.5px; color: var(--text-dim); }
-    #rekapSum .rs-right, #riwayatSum .rs-right { text-align: right; }
-    #rekapSum .rs-v, #riwayatSum .rs-v { font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
-    #rekapSum .rs-r, #riwayatSum .rs-r { margin-top: 2px; font-size: 10.5px; color: var(--text-dim); }
-    #rekapEmpty { font-size: 12px; color: var(--text-faint); text-align: center; padding: 22px 8px; }
-    /* Daftar kosong (mis.lead tanpa histori): tetap terlihat seperti kartu, bukan area hitam polos di HP */
-    #tradeList.riwayat-empty { min-height: 120px; display: flex; align-items: center; justify-content: center; background: var(--surface); border: 1px dashed var(--border); border-radius: 14px; }
-    #tradeList.riwayat-empty > p { padding: 12px 14px !important; }
-
-    /* ── tombol + mengambang (gaya Material: kotak membulat, ungu) ── */
-    #bfab {
-        width: 58px; height: 58px; border-radius: 18px;
-        background: var(--fab); color: #eaddff;
-        box-shadow: 0 10px 24px rgba(0, 0, 0, .5), 0 2px 8px rgba(79, 55, 139, .45);
-    }
-
-    /* ── bar menu bawah: nuansa referensi (latar keunguan, pil aktif abu-ungu) ── */
-    #bnav { background: rgba(33, 30, 37, .97); border-top-color: rgba(255, 255, 255, .06); }
-    #bnav button { color: #cac4d0; }
-    #bnav button.on { color: #ffffff; }
-    #bnav button.on .bn-chip { background: #494458; color: #e8e0f7; }
-    #bnav .bn-chip .avatar { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .18); }
-    #bnav button.on .bn-chip .avatar { box-shadow: 0 0 0 1.5px #d0bcff; }
-
-    /* ═════════ HP: BERANDA ═════════ */
-    @media (max-width: 767px) {
-        :root { --heroTop: calc(6px + env(safe-area-inset-top, 0px)); --heroMinH: 126px; }
-        body[data-view="home"] #bfab { display: grid; }
-
-        /* ── isi hero: terpusat, gaya referensi ── */
-        .hero-panel > div.relative.flex { flex-direction: column; align-items: center; text-align: center; gap: 12px; }
-        .hero-panel #totalPnlLabel { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
-        .hero-panel #statTotal { font-size: calc(32px + 14px * var(--hp, 0)); line-height: 1.05; }
-        .hero-panel #statTotalIdr { font-size: 13px; margin-top: 6px; }
-        .hero-panel #heroStats { width: 100%; gap: 8px; text-align: left; }
-        .hero-panel #heroStats > div { flex: 1 1 0; background: var(--surface-2); border-radius: 14px; padding: 9px 12px; }
-        .hero-panel #heroStats > div > div:first-child { font-size: 10px; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 4px; }
-        .hero-panel #heroStats > div > div:last-child { font-size: 15px !important; }
-
-        /* kotak rata-rata harian / mingguan / bulanan di dalam hero */
-        #heroAvg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; text-align: left; }
-        .hero-avg-tile { background: var(--surface-2); border-radius: 14px; padding: 10px 11px 9px; min-width: 0; }
-        .hero-avg-tile .k { font-size: 10.5px; color: var(--text-dim); }
-        .hero-avg-tile .v { margin-top: 6px; font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; }
-        .hero-avg-tile .v.g { color: var(--profit); }
-        .hero-avg-tile .v.r { color: var(--loss); }
-        .hero-avg-tile .s { margin-top: 3px; font-size: 10px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-        /* ── Beranda: Total P&L menempel di atas (ukurannya TETAP); kurva & rata-rata ikut scroll biasa lalu hilang di bawahnya.
-              Tidak ada tinggi/posisi yang diubah lewat JS saat scroll, hanya transform/opacity, jadi mulus dan tidak ada celah. ── */
-        :root { --hHead: 100px; }
-        body[data-view="home"] main.relative { padding-top: var(--heroTop) !important; }
-        body[data-view="home"] #heroBackdrop {
-            display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 19; pointer-events: none; margin: 0 !important;
-            height: calc(var(--heroTop) + 1px + var(--hHead) + 7px * var(--hp, 0)); background: var(--bg);   /* di posisi awal berhenti tepat di bawah header (hero tampak satu kartu); makin di-scroll makin menutup celah */
-        }
-        body[data-view="home"] #heroSpacer { display: none; }
-        body[data-view="home"] .hero-panel::before { display: none; }          /* semburat warna di kartu dibuang supaya sama persis dengan header */
-        body[data-view="home"] .hero-panel {
-            position: relative !important; z-index: auto !important; overflow: hidden;
-            padding: calc(var(--hHead) + 6px) 14px 14px !important; border-radius: 22px !important; background: var(--surface) !important;
-        }
-        body[data-view="home"] #heroPnl {
-            position: fixed; top: var(--heroTop); left: 6px; right: 6px; height: calc(var(--hHead) + 1px); box-sizing: border-box; z-index: 21;
-            display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-            background: var(--surface);
-            border: 1px solid var(--border); border-bottom-color: rgba(40, 50, 74, var(--hp, 0));
-            border-radius: 22px 22px calc(22px * var(--hp, 0)) calc(22px * var(--hp, 0));
-        }
-        body[data-view="home"] .hero-panel.holding { transform: none !important; }
-        body[data-view="home"] #heroPnl::after {
-            content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-            background: linear-gradient(90deg, rgba(89, 96, 229, .26), rgba(89, 96, 229, .08));
-            transform: scaleX(0); transform-origin: left; transition: transform .25s ease;
-        }
-        body[data-view="home"] .hero-panel.holding #heroPnl::after { transform: scaleX(1); transition: transform var(--hold-ms, 500ms) linear; }
-        body[data-view="home"] #statTotal { font-size: 32px; transform: scale(calc(.78 + .22 * var(--hp, 0))); transform-origin: center; will-change: transform; }   /* 25px saat diam, 32px saat hero mengecil */
-        body[data-view="home"] #statTotalIdr { transform: translateY(calc((1 - var(--hp, 0)) * -4px)); }
-        body[data-view="home"] #equityCurve { height: 84px; }
-        body[data-view="home"] #heroStats { opacity: clamp(0, calc(1 - var(--hp, 0) * 1.6), 1); }
-        body[data-view="home"] #heroCurveWrap { opacity: clamp(0, calc(1.1 - var(--hp, 0) * 1.6), 1); }
-        body[data-view="home"] #heroAvg { opacity: clamp(0, calc(1.2 - var(--hp, 0) * 1.6), 1); }
-
-        /* form tidak lagi tampil di Beranda: muncul lewat tombol + */
-        body[data-view="home"] #tradeForm { display: none; }
-        body[data-view="home"] #colList { min-height: calc(100dvh + 70px) !important; }
-        body[data-view="home"] #tabBar { top: calc(var(--heroTop) + var(--hHead) + 8px) !important; }
-        body[data-view="home"] #tabBar.is-stuck #tabSwitcher { transform: none !important; }
-        body[data-view="home"] #tabBar.is-stuck { box-shadow: none !important; }
-        body[data-view="home"] #tabBar.is-stuck::after { opacity: 0; }
-        body[data-view="home"] #tabBar.is-docked::after { opacity: 1; top: 100%; }
-
-        /* ── isian trade = lembar yang naik dari bawah ── */
-        body.fab-open #fabBackdrop { display: block; position: fixed; inset: 0; margin: 0 !important; z-index: 65; background: rgba(4, 6, 12, .62); animation: bnFade .2s ease; }
-        html body.fab-open #tradeForm {
-            display: block !important; position: fixed !important; top: auto !important; left: 0; right: 0; bottom: max(var(--navActual, 66px), var(--kbInset, 0px));
-            z-index: 70; margin: 0 !important; max-height: calc(92dvh - max(var(--navActual, 66px), var(--kbInset, 0px))); overflow-y: auto;
-            border-radius: 24px 24px 0 0 !important; border-width: 1px 0 0 0 !important;
-            padding: 6px 14px 18px !important;
-            transform: none !important; opacity: 1 !important; animation: sheetUp .26s var(--g-ease);
-            box-shadow: 0 -20px 50px rgba(0, 0, 0, .6);
-        }
-        body.fab-open .sheet-head { display: flex; position: relative; align-items: center; justify-content: space-between; padding: 16px 2px 2px; }
-        .sheet-grab { position: absolute; top: 4px; left: 50%; width: 38px; height: 4px; border-radius: 2px; background: var(--border); transform: translateX(-50%); }
-        .sheet-title { font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; }
-        .sheet-x { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text-dim); display: grid; place-items: center; cursor: pointer; font-size: 20px !important; line-height: 1; }
-        body.fab-open #bfab { display: none !important; }
-    }
-</style>
 <nav id="bnav" aria-label="Menu utama">
     <button type="button" data-view="home" class="on" aria-current="page">
         <span class="bn-chip"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.8 12 3.8l8.5 7"/><path d="M5.5 9.5V19a1 1 0 0 0 1 1H9.5v-5.5h5V20h3a1 1 0 0 0 1-1V9.5"/></svg></span>
