@@ -605,124 +605,11 @@
         @keyframes heatInPrev { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
         .heat-anim-next > div { animation: heatInNext .22s ease-out both; }
         .heat-anim-prev > div { animation: heatInPrev .22s ease-out both; }
-        #heatmapCalendar, #sheetHeatmapCalendar { touch-action: pan-y; }
-
-        /* ═══════════════ LACI STATISTIK & KALENDER (khusus HP) ═══════════════ */
-        /* Laci lama sudah tidak dipakai setelah pindah ke navigasi bawah. Sembunyikan
-           SEJAK DI SINI (sebelum markup & style bottom-nav terbaca), supaya tidak kedip
-           muncul sebentar saat halaman di-refresh. */
-        .stats-backdrop, .stats-sheet, #statsPeekProbe { display: none !important; }
-        @keyframes dockGlow {
-            0%, 100% { box-shadow: 0 -14px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.09); }
-            50% { box-shadow: 0 -14px 40px rgba(0,0,0,0.6), 0 -4px 22px rgba(89,96,229,0.18), inset 0 1px 0 rgba(89,96,229,0.35); }
-        }
-        @keyframes chevFloat {
-            0%, 100% { transform: translateY(1px); opacity: .7; }
-            50% { transform: translateY(-3px); opacity: 1; }
-        }
-        @media (max-width: 767px) {
-            /* tinggi bagian laci yang selalu kelihatan di dasar layar (panah + label + area aman) */
-            :root { --peekH: calc(46px + env(safe-area-inset-bottom, 0px)); }
-            /* sedikit ruang kosong di ujung halaman supaya panel nggak menutupi baris terakhir */
-            main.relative { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
-
-            .stats-backdrop {
-                display: block;
-                position: fixed;
-                inset: 0;
-                z-index: 40;
-                background: rgba(4,5,8,0.62);
-                -webkit-backdrop-filter: blur(6px);
-                backdrop-filter: blur(6px);
-                opacity: 0;
-                pointer-events: none;
-                touch-action: none;
-                transition: opacity .28s ease;
-            }
-            .stats-backdrop.open { opacity: 1; pointer-events: auto; }
-
-            /* SATU kotak saja: bagian atasnya (panah + "Statistik & kalender") selalu kelihatan di dasar layar.
-               Ditarik ke atas = kotak yang sama itu yang naik dan membuka isinya -- bukan kotak lain dari bawah. */
-            .stats-sheet {
-                display: flex;
-                flex-direction: column;
-                position: fixed;
-                left: 0; right: 0; bottom: 0;
-                z-index: 30;
-                max-height: 82vh;
-                max-height: 82dvh;
-                --p: 0;
-                transform: translateY(calc(100% - var(--peekH)));
-                transition: transform .38s cubic-bezier(0.22, 1, 0.36, 1), opacity .2s ease, z-index 0s linear .38s;
-                border-radius: 26px 26px 0 0;
-                background: linear-gradient(180deg, rgba(26,30,43,0.98), rgba(12,15,23,0.99));
-                border: 1px solid rgba(255,255,255,0.08);
-                border-bottom: 0;
-                box-shadow: 0 -30px 80px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.07);
-                padding-bottom: env(safe-area-inset-bottom, 0px);
-                overflow: hidden;
-            }
-            .stats-sheet:not(.open):not(.dragging) { animation: dockGlow 3.6s ease-in-out infinite; }
-            .stats-sheet::before {
-                content: '';
-                position: absolute;
-                left: 0; right: 0; top: 0;
-                height: 1px;
-                background: linear-gradient(90deg, transparent, var(--accent) 50%, transparent);
-                opacity: .7;
-                pointer-events: none;
-            }
-            .stats-sheet.open, .stats-sheet.dragging { z-index: 41; }
-            .stats-sheet.open { transform: translateY(0); transition: transform .38s cubic-bezier(0.22, 1, 0.36, 1), opacity .2s ease, z-index 0s; }
-            .stats-sheet.dragging { transition: none !important; }
-            /* lagi ngetik (keyboard muncul): bagian laci yang kelihatan disembunyikan dulu */
-            body.kb-open .stats-sheet:not(.open):not(.dragging) { transform: translateY(100%); opacity: 0; pointer-events: none; }
-
-            /* Kepala laci = panel di dasar layar. --p (0 tertutup .. 1 terbuka) diisi lewat JS saat ditarik. */
-            .stats-grab {
-                flex-shrink: 0;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                justify-content: center;
-                gap: 4px;
-                height: 46px;
-                touch-action: none;
-                cursor: grab;
-                -webkit-tap-highlight-color: transparent;
-                color: color-mix(in srgb, var(--accent-bright) calc((1 - var(--p, 0)) * 100%), #8f95a6);
-            }
-            .stats-grab svg { display: block; }
-            .stats-sheet:not(.open):not(.dragging) .stats-grab svg { animation: chevFloat 1.9s ease-in-out infinite; }
-            .stats-grab .dock-label {
-                font-size: 11px; font-weight: 600; letter-spacing: .02em; line-height: 1;
-                color: var(--text-dim);
-                opacity: calc(1 - var(--p, 0) * 2.5);
-            }
-
-            /* isi laci disembunyikan selagi tertutup (supaya nggak bocor di bawah kepala & nggak bisa difokus) */
-            .stats-sheet-body {
-                visibility: hidden;
-                transition: visibility 0s linear .38s;
-                overflow-y: auto;
-                overscroll-behavior: contain;
-                padding: 2px 12px 16px;
-                display: flex;
-                flex-direction: column;
-                gap: 10px;
-            }
-            .stats-sheet.open .stats-sheet-body,
-            .stats-sheet.dragging .stats-sheet-body { visibility: visible; transition: visibility 0s; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .stats-sheet { animation: none !important; }
-            .stats-sheet .stats-grab svg { animation: none !important; }
-            .heat-anim-next > div, .heat-anim-prev > div { animation: none; }
-            .stats-backdrop, .stats-sheet { transition-duration: .01ms !important; }
-        }
+        #heatmapCalendar { touch-action: pan-y; }
 
         /* ═══════════════ HORMATI "KURANGI ANIMASI" ═══════════════ */
         @media (prefers-reduced-motion: reduce) {
+            .heat-anim-next > div, .heat-anim-prev > div { animation: none; }
             #actionModal, #editModal, #deleteModal, #resultCardModal, #tradeShareModal, #dailyShareModal,
             #actionModal > *, #editModal > *, #deleteModal > *, #resultCardModal > *, #tradeShareModal > *, #dailyShareModal > *,
             .hold-target::after { transition-duration: .01ms !important; }
@@ -1432,52 +1319,6 @@
 
     </div>
     </main>
-
-    <!-- LACI STATISTIK & KALENDER AKTIVITAS (khusus HP): panah tumpul di paling bawah, tarik ke atas -->
-    <div id="statsPeekProbe" aria-hidden="true" style="position:fixed;left:0;bottom:0;width:0;height:var(--peekH, 46px);visibility:hidden;pointer-events:none"></div>
-    <div id="statsSheetBackdrop" class="stats-backdrop" onclick="onStatsBackdropClick()"></div>
-    <div id="statsSheet" class="stats-sheet" aria-hidden="true">
-        <div id="statsSheetGrab" class="stats-grab" role="button" tabindex="0" aria-label="Buka atau tutup statistik dan kalender aktivitas">
-            <svg width="44" height="16" viewBox="0 0 44 16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline id="statsGrabPoly" points="6,8 22,3 38,8"/></svg>
-            <span class="dock-label">Statistik &amp; kalender</span>
-        </div>
-        <div class="stats-sheet-body custom-scroll">
-            <div class="porto-card p-3.5 rounded-2xl shrink-0 cursor-pointer active:opacity-70 transition" onclick="toggleQuickStatsView()">
-                <div class="flex items-center gap-2 mb-2.5">
-                    <span class="section-dot"></span>
-                    <h2 class="section-label">Statistik</h2>
-                </div>
-                <div id="sheetStatsGrid" class="grid grid-cols-3 gap-2"></div>
-            </div>
-
-            <div class="porto-card p-3.5 rounded-2xl relative shrink-0">
-                <div class="flex items-center justify-between mb-2.5">
-                    <div class="flex items-center gap-2">
-                        <span class="section-dot"></span>
-                        <h2 class="section-label">Kalender aktivitas</h2>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="changeHeatmapMonth(-1)" class="w-5 h-5 flex items-center justify-center rounded-md bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-dim)] hover:text-white hover:border-slate-500 transition text-[10px]">‹</button>
-                        <span id="sheetHeatmapMonthLabel" class="text-[10px] text-[var(--text-faint)] w-28 text-center whitespace-nowrap shrink-0"></span>
-                        <button type="button" onclick="changeHeatmapMonth(1)" class="w-5 h-5 flex items-center justify-center rounded-md bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-dim)] hover:text-white hover:border-slate-500 transition text-[10px]">›</button>
-                    </div>
-                </div>
-                <div class="month-strip" onclick="toggleQuickStatsView()" title="Ketuk untuk ganti USDT / IDR">
-                    <div class="month-col">
-                        <div class="month-cap">Akumulasi</div>
-                        <div class="month-name" data-month-name>–</div>
-                    </div>
-                    <div class="month-col month-mid">
-                        <div class="month-cap">Trade</div>
-                        <div class="month-count" data-month-count>0</div>
-                    </div>
-                    <div class="month-val num" data-month-val>0.00</div>
-                </div>
-                <div id="sheetHeatmapCalendar"></div>
-                <div class="heatmap-tooltip absolute z-20 px-2 py-1.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] shadow-lg text-center whitespace-nowrap"></div>
-            </div>
-        </div>
-    </div>
 
     <!-- ACTION SHEET: Edit / Hapus -->
     <div id="actionModal" onclick="if(event.target===this) closeActionModal()" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4 hidden">
@@ -3638,7 +3479,6 @@
             });
             initTabPager();
             initCurveInteraction();
-            initStatsSheet();
             initHeatmapSwipe();
             initStickyStack();
             
@@ -5501,9 +5341,9 @@
         let lastQuickStats = { daily: 0, weekly: 0, monthly: 0 };
         let isQuickStatsIdrView = false;
 
-        // Isi kotak Statistik ditulis ke 2 tempat: widget desktop & laci HP
+        // Isi kotak Statistik ditulis ke widget Statistik.
         function setStatsHTML(html) {
-            ['quickStatsGrid', 'sheetStatsGrid'].forEach(id => {
+            ['quickStatsGrid'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.innerHTML = html;
             });
@@ -5587,7 +5427,7 @@
                 `;
             }).join(''));
 
-            document.querySelectorAll('#quickStatsGrid .stat-count, #sheetStatsGrid .stat-count').forEach(el => {
+            document.querySelectorAll('#quickStatsGrid .stat-count').forEach(el => {
                 const k = el.dataset.key;
                 animateCount(el, sameMode ? shownQuickStats[k] : 0, lastQuickStats[k], fmt);
             });
@@ -5685,7 +5525,7 @@
             // animasi geser tipis, hanya kalau dipicu swipe (tombol panah tetap tanpa animasi)
             if (animate) {
                 const cls = delta > 0 ? 'heat-anim-next' : 'heat-anim-prev';
-                ['heatmapCalendar', 'sheetHeatmapCalendar'].forEach(id => {
+                ['heatmapCalendar'].forEach(id => {
                     const el = document.getElementById(id);
                     if (!el) return;
                     el.classList.remove('heat-anim-next', 'heat-anim-prev');
@@ -5698,7 +5538,7 @@
 
         // Swipe ke kiri = bulan berikutnya, swipe ke kanan = bulan sebelumnya
         function initHeatmapSwipe() {
-            ['heatmapCalendar', 'sheetHeatmapCalendar'].forEach(id => {
+            ['heatmapCalendar'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
                 let sx = 0, sy = 0, tracking = false;
@@ -5732,7 +5572,7 @@
             const year = heatmapYear;
             const month = heatmapMonth;
             const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-            ['heatmapMonthLabel', 'sheetHeatmapMonthLabel'].forEach(id => {
+            ['heatmapMonthLabel'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.textContent = `${monthNames[month]} ${year}`;
             });
@@ -5790,7 +5630,7 @@
             }
 
             const calendarHtml = `<div class="grid grid-cols-7 gap-1 ${pop ? 'heat-pop' : ''} lg:h-full lg:grid-rows-[auto_repeat(6,1fr)]">${cellsHtml}</div>`;
-            ['heatmapCalendar', 'sheetHeatmapCalendar'].forEach(id => {
+            ['heatmapCalendar'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.innerHTML = calendarHtml;
             });
@@ -5877,7 +5717,6 @@
                 closeResultCardModal();
                 closeTradeShareModal();
                 closeDailyShareModal();
-                closeStatsSheet();
             }
         });
 
@@ -5890,189 +5729,7 @@
             else if (isOpen('deleteModal')) closeDeleteModal();
             else if (isOpen('editModal')) closeEditModal();
             else if (isOpen('actionModal')) closeActionModal();
-            else if (statsSheetOpen) closeStatsSheet();
         });
-
-        // ══════════════════════════════════════════════════════════
-        //  LACI STATISTIK & KALENDER (khusus HP)
-        //  Satu kotak: bagian atasnya (panah + label) selalu kelihatan di dasar layar. Ketuk atau tarik
-        //  ke atas -> kotak itu yang naik berisi Statistik + Kalender aktivitas (isi sama dengan versi desktop).
-        //  Tutup: tarik ke bawah, ketuk area gelap, tombol Kembali, atau Esc.
-        //  Angka-angka tuning ada di bagian "keputusan buka/tutup" di bawah.
-        // ══════════════════════════════════════════════════════════
-        let statsSheetOpen = false;
-        let sheetProg = 0, sheetProgRaf = 0;
-        const SHEET_REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        // p = 0 laci tertutup (panah ATAS), p = 1 laci terbuka (panah BAWAH).
-        // Di tengah, panah melurus jadi garis lalu berbalik arah. Nilai p juga dipakai CSS (--p)
-        // buat memudarkan label dan mewarnai panah.
-        function paintSheetProgress(p) {
-            sheetProg = p;
-            const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-            const mid = 3 + 10 * e;
-            const gp = document.getElementById('statsGrabPoly');
-            if (gp) gp.setAttribute('points', `6,8 22,${mid.toFixed(2)} 38,8`);
-            const sh = document.getElementById('statsSheet');
-            if (sh) sh.style.setProperty('--p', p.toFixed(3));
-        }
-        function tweenSheetProgress(to) {
-            cancelAnimationFrame(sheetProgRaf);
-            if (SHEET_REDUCED) { paintSheetProgress(to); return; }
-            const from = sheetProg, t0 = performance.now(), ms = 380;
-            const step = (t) => {
-                const k = Math.min(1, (t - t0) / ms);
-                paintSheetProgress(from + (to - from) * (1 - Math.pow(1 - k, 3)));
-                if (k < 1) sheetProgRaf = requestAnimationFrame(step);
-            };
-            sheetProgRaf = requestAnimationFrame(step);
-        }
-
-        function setStatsSheet(open) {
-            const sheet = document.getElementById('statsSheet');
-            const backdrop = document.getElementById('statsSheetBackdrop');
-            if (!sheet || !backdrop) return;
-            const changed = open !== statsSheetOpen;
-            statsSheetOpen = open;
-            if (open && changed) statsOpenedAt = performance.now();
-            sheet.classList.toggle('open', open);
-            backdrop.classList.toggle('open', open);
-            document.body.classList.toggle('stats-open', open);
-            sheet.setAttribute('aria-hidden', String(!open));
-            tweenSheetProgress(open ? 1 : 0);
-            if (changed) { if (open) previewModalOpened(); else previewModalClosed(); }
-        }
-        // Waktu laci terakhir dibuka. Setelah ketukan di panah, browser mengirim "klik susulan"
-        // ke elemen yang ada di bawah jari -- saat itu sudah backdrop, jadi laci langsung
-        // tertutup lagi. Klik backdrop yang datang <450ms setelah laci dibuka diabaikan.
-        let statsOpenedAt = 0;
-        function onStatsBackdropClick() {
-            if (performance.now() - statsOpenedAt < 450) return;
-            closeStatsSheet();
-        }
-        function openStatsSheet() { setStatsSheet(true); }
-        function closeStatsSheet() { setStatsSheet(false); }
-
-        function initStatsSheet() {
-            const sheet = document.getElementById('statsSheet');
-            const backdrop = document.getElementById('statsSheetBackdrop');
-            const grab = document.getElementById('statsSheetGrab');
-            const probe = document.getElementById('statsPeekProbe');
-            const body = sheet && sheet.querySelector('.stats-sheet-body');
-            if (!sheet || !backdrop || !grab || !body) return;
-
-            let drag = null;
-            const peekPx = () => (probe && probe.offsetHeight) || 46;   // bagian laci yang selalu kelihatan
-
-            // offset = jarak ujung atas laci dari posisi terbuka (0 = terbuka, drag.closed = tertutup/hanya kepala kelihatan)
-            const apply = (offset) => {
-                drag.offset = offset;
-                const p = 1 - offset / drag.closed;
-                sheet.style.transform = `translateY(${offset}px)`;
-                backdrop.style.opacity = String(Math.max(0, Math.min(1, p)));
-                cancelAnimationFrame(sheetProgRaf);
-                paintSheetProgress(p);
-            };
-
-            const begin = (y, fromOpen, src) => {
-                const h = sheet.getBoundingClientRect().height || sheet.offsetHeight || 1;
-                const closed = Math.max(1, h - peekPx());
-                drag = { src, fromOpen, closed, startY: y, lastY: y, lastT: performance.now(), vel: 0, moved: false, offset: fromOpen ? 0 : closed };
-            };
-
-            const move = (y) => {
-                if (!drag) return;
-                const dy = y - drag.startY;
-                if (!drag.moved) {
-                    if (Math.abs(dy) < 6) return;      // masih dianggap ketukan
-                    drag.moved = true;
-                    sheet.classList.add('dragging');
-                }
-                // ujung atas laci mengikuti jari 1:1 (titik yang dipegang tetap di bawah jari)
-                apply(Math.max(0, Math.min(drag.closed, (drag.fromOpen ? 0 : drag.closed) + dy)));
-                const now = performance.now(), dt = now - drag.lastT;
-                if (dt > 0) drag.vel = (y - drag.lastY) / dt;     // px/ms, negatif = ke atas
-                drag.lastY = y;
-                drag.lastT = now;
-            };
-
-            const end = () => {
-                if (!drag) return;
-                const d = drag;
-                drag = null;
-                if (!d.moved) { setStatsSheet(!d.fromOpen); return; }   // ketukan biasa = buka / tutup
-
-                sheet.classList.remove('dragging');
-                void sheet.offsetHeight;
-                sheet.style.transform = '';
-                backdrop.style.opacity = '';
-
-                // flick cepat (> 0.45 px/ms) menang; kalau pelan, lewat setengah = buka
-                const FLICK = 0.45;
-                const shouldOpen = d.vel < -FLICK ? true : (d.vel > FLICK ? false : d.offset < d.closed * 0.5);
-                setStatsSheet(shouldOpen);
-            };
-
-            // Kepala laci (= panel di dasar layar): tarik / ketuk. Tertutup: semua jenis input.
-            // Terbuka: hanya mouse di sini; sentuhan ditangani handler touch di bawah.
-            grab.addEventListener('pointerdown', (e) => {
-                if (e.pointerType === 'mouse' && e.button !== 0) return;
-                if (statsSheetOpen && e.pointerType !== 'mouse') return;
-                begin(e.clientY, statsSheetOpen, 'ptr');
-                try { grab.setPointerCapture(e.pointerId); } catch (err) {}
-            });
-            grab.addEventListener('pointermove', (e) => { if (drag && drag.src === 'ptr') move(e.clientY); });
-            const ptrEnd = () => { if (drag && drag.src === 'ptr') end(); };
-            grab.addEventListener('pointerup', ptrEnd);
-            grab.addEventListener('pointercancel', ptrEnd);
-            grab.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setStatsSheet(!statsSheetOpen); }
-            });
-
-            // Laci terbuka: tarik ke bawah di MANA SAJA di area panel = tutup.
-            // Kalau isi laci lagi ke-scroll (bukan di paling atas), tarikan dianggap scroll biasa.
-            let tch = null;
-            sheet.addEventListener('touchstart', (e) => {
-                if (!statsSheetOpen || e.touches.length !== 1) { tch = null; return; }
-                const p = e.touches[0];
-                tch = { x: p.clientX, y: p.clientY, mode: null };
-            }, { passive: true });
-            sheet.addEventListener('touchmove', (e) => {
-                if (!tch) return;
-                const p = e.touches[0];
-                if (!tch.mode) {
-                    const dx = p.clientX - tch.x, dy = p.clientY - tch.y;
-                    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-                    const ok = dy > 0 && Math.abs(dy) > Math.abs(dx) && (body.scrollTop <= 0 || grab.contains(e.target));
-                    tch.mode = ok ? 'sheet' : 'other';
-                    if (ok) begin(tch.y, true, 'touch');
-                }
-                if (tch.mode === 'sheet') {
-                    if (e.cancelable) e.preventDefault();
-                    move(p.clientY);
-                }
-            }, { passive: false });
-            const tEnd = (e) => {
-                if (tch && tch.mode === 'sheet') end();
-                else if (tch && !tch.mode && e.type === 'touchend' && grab.contains(e.target)) closeStatsSheet();
-                tch = null;
-            };
-            sheet.addEventListener('touchend', tEnd);
-            sheet.addEventListener('touchcancel', tEnd);
-
-            // Bagian laci yang kelihatan disembunyikan waktu keyboard muncul (lagi ngisi form)
-            document.addEventListener('focusin', (e) => {
-                if (e.target && e.target.matches && e.target.matches('input, textarea, select')) document.body.classList.add('kb-open');
-            });
-            document.addEventListener('focusout', () => document.body.classList.remove('kb-open'));
-
-            // Kalau layar dilebarkan ke ukuran desktop saat laci kebuka, tutup otomatis
-            window.addEventListener('resize', () => {
-                if (statsSheetOpen && !window.matchMedia('(max-width: 767px)').matches) closeStatsSheet();
-            });
-
-            paintSheetProgress(0);
-        }
 
         function handleError(err) {
             console.error(err);
@@ -6950,8 +6607,8 @@
 
     /* ═════════ BERLAKU DI SEMUA UKURAN LAYAR (HP & desktop) ═════════ */
 
-    /* pengganti: tombol profil di atas dan panah laci statistik */
-    #appHeader, .stats-backdrop, .stats-sheet, #statsPeekProbe { display: none !important; }
+    /* pengganti: tombol profil di atas (laci statistik lama sudah dihapus) */
+    #appHeader { display: none !important; }
     main.view-in { animation: bnViewIn .22s var(--g-ease) backwards; }
 
     /* Pil kuning satu judul di halaman Rekap ("Rekap Harian") dan Riwayat ("Riwayat Trade"), sama persis dengan pil tab lama.
@@ -7864,7 +7521,6 @@
                 const id = el.dataset.lihatLead;
                 if (!id) return;
                 if (typeof setReorder === 'function') setReorder(false);
-                if (typeof closeStatsSheet === 'function') closeStatsSheet();
                 if (typeof closeRiwayatFilter === 'function') closeRiwayatFilter();
                 setView('riwayat');
                 if (typeof setFltLeadValue === 'function') {

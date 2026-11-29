@@ -4,7 +4,7 @@ PATCH: DATA PER LEAD (trader yang diikuti)
 File hasil patch ada di folder ini:
 - code.gs       -> ganti isi Code.gs di Apps Script lalu DEPLOY ulang (ada action=renameLead baru)
 - index.html    -> ganti index.html di repo GitHub
-- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v37-laci-tak-kedip)
+- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v38-laci-dihapus)
 - manifest.json   -> ganti manifest.json di repo GitHub (nama/short_name + icon lokal 192/512).
 - icon-64.png     -> favicon tab browser (64x64).
 - icon-180.png    -> apple-touch-icon untuk home screen iOS.
@@ -34,7 +34,7 @@ Langkah pasang
 3. Apps Script -> Terapkan -> Kelola deployment -> pensil -> Versi: Versi baru -> Terapkan.
    Link /exec tidak berubah, jadi Database.js tidak perlu diedit.
 4. Push index.html dan sw.js ke GitHub (repo romini1993/konbrut).
-5. Buka aplikasi. Service worker v37 akan membuang cache lama otomatis.
+5. Buka aplikasi. Service worker v38 akan membuang cache lama otomatis.
 
 PENTING untuk fitur ambil dari link
 -----------------------------------
@@ -232,7 +232,7 @@ Perbaikan performa HP & orientasi
   avatar di-cache per (id, ukuran) + lazy-load, animasi cuma 12 kartu teratas di HP.
 - Efek hover kartu dimatikan di perangkat layar sentuh supaya scroll tidak bikin layer komposit kerja terus.
 - `manifest.json`: orientation diubah dari `portrait` ke `any`, jadi HP bisa landscape / mode desktop
-  lagi kalau dipiringin. (Cache v37 perlu di-refresh supaya manifest lama terbuang.)
+  lagi kalau dipiringin. (Cache v38 perlu di-refresh supaya manifest lama terbuang.)
 
 Tata letak desktop & tampilan Riwayat
 --------------------------------------
@@ -252,9 +252,9 @@ Tata letak desktop & tampilan Riwayat
   * v36: baris lead di kartu "Lead & sorotan" bisa diketuk (atau ditekan Enter/Spasi),
     lalu aplikasi pindah ke "Riwayat Trade" dengan filter lead itu aktif. Tampilan
     "Per hari"/"Daftar penuh" yang sedang dipilih tetap dipertahankan.
-  * v37: laci lama "Statistik & kalender" yang ditarik ke atas sudah tidak dipakai
-    setelah navigasi bawah. Aturan sembunyinya sekarang dibaca di CSS paling awal,
-    jadi tidak muncul sekilas lagi waktu halaman di-refresh.
+  * v38: laci lama "Statistik & kalender" yang ditarik ke atas sudah DIHAPUS total
+    (markup, CSS, dan kode drag/backdrop-nya ikut dibersihkan). Statistik & Kalender
+    tetap ada di halaman Statistik lewat navigasi bawah.
   * "Per hari": setelah baris TOTAL ada satu baris ringkasan per tanggal; ketuk baris
     untuk membuka kartu-kartu trade di dalamnya. Grup benar-benar per hari, walaupun
     Closed membawa jam.
@@ -330,7 +330,7 @@ Ganti ikon aplikasi
    icon-64.png untuk favicon tab, icon-180.png untuk apple-touch-icon iOS.
 3. manifest.json memakai icon-192.png ("any") dan icon-512.png ("any maskable").
    Jangan pakai URL CDN /128/ lalu diklaim 512x512 — hasilnya buram dan bisa gagal install.
-4. Push juga sw.js (v37-laci-tak-kedip) supaya cache lama dibuang.
+4. Push juga sw.js (v38-laci-dihapus) supaya cache lama dibuang.
 5. Nama di bawah icon diatur lewat "short_name"; warna status bar lewat "theme_color".
 
 Pintasan Profil (Binance & Sheet)
