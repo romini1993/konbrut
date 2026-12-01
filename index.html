@@ -1247,13 +1247,28 @@
         body[data-view="stats"] #tabBar, body[data-view="profil"] #tabBar { display: none !important; }
         body[data-view="stats"] #statsToolbar .adv-head button,
         body[data-view="stats"] .imp-proxy { display: none !important; }  /* Impor lama diganti tombol header */
-        /* HP Statistik: Impor massal → Lead & sorotan → Kalender → Statistik Cepat → Statistik lanjutan.
-           Kalender sengaja naik di atas statistik karena lebih sering dipakai. Desktop tidak berubah. */
+        /* HP Statistik (v41), urutan PERSIS:
+           Import massal → Per lead → Kalender → Statistik → Hari baik/buruk → Trade terakhir → Statistik lanjutan.
+           Kartu "Lead & sorotan" dipecah jadi tiga bagian supaya bisa diselipkan di sekitar kalender.
+           Desktop tetap satu kartu utuh (tidak berubah). */
         body[data-view="stats"] #statsImportHeader { display: block; order: -2; }
-        body[data-view="stats"] #statsSideCard { order: -1; }
+        body[data-view="stats"] #statsSideCard,
+        body[data-view="stats"] #statsSideBody { display: contents !important; }   /* bagian-bagiannya jadi item flex langsung */
+        body[data-view="stats"] #statsSideCard > .side-head { display: none !important; }
+        body[data-view="stats"] .side-sec {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-left-width: 0; border-right-width: 0; border-radius: 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.03);
+            padding: 14px;
+        }
+        body[data-view="stats"] #statsSideBody > .side-sec { margin-top: 0 !important; }   /* jarak antar kartu pakai gap flex */
+        body[data-view="stats"] .side-sec-lead { order: -1; }
         body[data-view="stats"] #calendarCard { order: 0; }
         body[data-view="stats"] #quickStatsCard { order: 1; }
-        body[data-view="stats"] #statsToolbar { order: 2; }
+        body[data-view="stats"] .side-sec-bw { order: 2; }
+        body[data-view="stats"] .side-sec-last { order: 3; }
+        body[data-view="stats"] #statsToolbar { order: 4; }
 
         body[data-view="rekap"] #tabBar, body[data-view="riwayat"] #tabBar { top: env(safe-area-inset-top, 0px) !important; }
 
@@ -1777,7 +1792,7 @@
 
                 <!-- Sisi kanan kalender (desktop Statistik): diisi otomatis dari data yang sama -->
                 <div id="statsSideCard" class="porto-card p-3.5 rounded-2xl">
-                    <div class="flex items-center gap-2 mb-2.5">
+                    <div class="side-head flex items-center gap-2 mb-2.5">
                         <span class="section-dot"></span>
                         <h2 class="section-label">Lead & sorotan</h2>
                     </div>
@@ -2318,8 +2333,13 @@
             if (edit) { edit.innerHTML = opts; edit.value = currentLeadId; }
             const imp = document.getElementById('impLead');
             if (imp) {
-                imp.innerHTML = LEADS.map(l => `<option value="${escHtml(l.id)}">Lead: ${escHtml(l.nama)}</option>`).join('');
-                imp.value = validLeadId(currentLeadId);
+                // Impor SENGAA kosong: tidak boleh ada lead default/terakhir yang terpilih otomatis.
+                // Pilihan yang sedang aktif dipertahankan kalau data Sheet refresh saat modal terbuka,
+                // tapi openImport() selalu mengosongkannya lagi setiap kali modal dibuka.
+                const prevImp = imp.value;
+                imp.innerHTML = '<option value="">Pilih lead tujuan</option>'
+                    + LEADS.map(l => `<option value="${escHtml(l.id)}">Lead: ${escHtml(l.nama)}</option>`).join('');
+                imp.value = LEADS.some(l => l.id === prevImp) ? prevImp : '';
             }
             const flt = document.getElementById('fltLead');
             if (flt) {
@@ -2346,6 +2366,12 @@
                 const box = document.getElementById(cfg.body); if (!box) return;
                 const sel = document.getElementById(cfg.sel);
                 const v = sel ? sel.value : currentLeadId;
+                // leadInfo('') jatuh ke lead default, jadi impor kosong harus ditangani eksplisit:
+                // tanpa avatar, tanpa nama lead, supaya jelas bahwa user WAJIB memilih dulu.
+                if (cfg.sel === 'impLead' && !v) {
+                    box.innerHTML = '<span class="truncate text-[var(--text-faint)]">Pilih lead tujuan</span>';
+                    return;
+                }
                 box.innerHTML = leadAvatarHtml(v, cfg.size)
                     + '<span class="truncate">' + escHtml((cfg.prefix || '') + leadLabel(v)) + '</span>';
             };
@@ -6289,7 +6315,7 @@
                     <span id="impLeadBtnBody" class="flex-1 min-w-0 flex items-center gap-1.5 overflow-hidden"></span>
                     <svg class="shrink-0 opacity-60" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3,4.5 6,7.5 9,4.5"/></svg>
                 </button>
-                <select id="impLead" class="hidden"><option value="utama">Lead: Lead Utama</option></select>
+                <select id="impLead" class="hidden"><option value="">Pilih lead tujuan</option></select>
                 <div id="impLeadPop" class="hidden absolute left-0 top-full mt-1 z-[60] w-full max-h-48 overflow-y-auto custom-scroll porto-card rounded-xl p-1 shadow-xl"></div>
             </div>
             <label for="impText" class="block text-[10px] font-semibold uppercase tracking-wide text-[var(--text-faint)]">Smart input</label>
@@ -6925,7 +6951,16 @@
         let imp = null; const info = $('impInfo'), prev = $('impPrev');
         const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
         function refresh() {
-            const leadPilih = validLeadId($('impLead').value);   // select tetap jadi source of truth
+            const selLead = $('impLead');
+            // validLeadId('') mengembalikan lead default, jadi kolom kosong harus dicek eksplisit.
+            const leadPilih = selLead && LEADS.some(l => l.id === selLead.value) ? selLead.value : '';
+            if (!leadPilih) {
+                imp = null;
+                info.innerHTML = '<span class="text-amber-300 font-semibold">Pilih lead tujuan dulu</span> sebelum menempel data.';
+                prev.innerHTML = '';
+                $('impRun').disabled = true;
+                return;
+            }
             const r = imp = impParse($('impText').value, hist(), { lead: leadPilih });
             const lid = r.lead || leadPilih;
             const badge = `${leadAvatarHtml(lid, 22)} <b>${esc(leadLabel(lid))}</b>`;
@@ -6944,22 +6979,25 @@
         const openImport = () => {
             applyLeadOptions(cachedGlobalResponse);
             const sel = $('impLead');
-            if (sel && !validLeadId(sel.value)) sel.value = defaultLeadId();
-            rememberLead(sel ? sel.value : defaultLeadId());   // lead terakhir jadi default & badge langsung keisi
+            if (sel) sel.value = '';   // SETIAP buka modal: kosong, wajib pilih manual (tidak default/ingat)
+            syncLeadAvatars();
             $('importModal').classList.remove('hidden');
             refresh();
         };
         $('impText').addEventListener('input', refresh);
-        $('impLead').addEventListener('change', () => { rememberLead($('impLead').value); refresh(); });
+        $('impLead').addEventListener('change', refresh);
         $('impClose').onclick = () => { if (!window.__impBusy) $('importModal').classList.add('hidden'); };
         // HP: tombol header Impor berdiri sendiri, langsung membuka modal yang sama dengan tombol lama
         const hdrBtn = $('importHeaderBtn');
         if (hdrBtn) hdrBtn.onclick = e => { e.stopPropagation(); openImport(); };
         $('impRun').onclick = async () => {
+            const selLead = $('impLead');
+            const leadLid = selLead ? selLead.value : '';
+            // Pengaman terakhir: tanpa lead tujuan yang dipilih, jangan kirim ke lead mana pun.
+            if (!leadLid || !LEADS.some(l => l.id === leadLid)) { refresh(); return; }
             if (!imp || !imp.ok.length || window.__impBusy) return;
             window.__impBusy = true; $('impRun').disabled = true;
             let done = 0, fail = 0, lastErr = ''; const items = imp.ok;
-            const leadLid = validLeadId($('impLead').value);
             const leadParam = encodeURIComponent(leadLid);
             for (const t of items) {
                 try {
@@ -7525,14 +7563,21 @@
         const days = Object.entries(daily).sort((a, b) => b[1] - a[1]);
         const mini = (k, v, c) => `<div class="bg-[var(--surface-2)] rounded-xl p-2.5"><div class="text-[10px] text-[var(--text-dim)]">${k}</div><div class="num text-xs font-bold truncate ${c || ''}">${v}</div></div>`;
         const last = arr.slice().sort((a, b) => _k(b.closed) - _k(a.closed))[0];
+        // Tiga bagian terpisah: "Per lead", "Hari baik/buruk", "Trade terakhir".
+        // Di HP bagian-bagian ini jadi item flex sendiri supaya bisa diletakkan di sekitar kalender;
+        // di desktop tetap tampil rapat di dalam satu kartu "Lead & sorotan" seperti sebelumnya.
         host.innerHTML = `
-            <div class="text-[10px] font-semibold text-[var(--text-dim)]">PER LEAD</div>
-            ${leadRows || '<div class="text-[10px] text-[var(--text-faint)]">Belum ada lead.</div>'}
-            <div class="grid grid-cols-2 gap-2 pt-1">
+            <div class="side-sec side-sec-lead space-y-2">
+                <div class="text-[10px] font-semibold text-[var(--text-dim)]">PER LEAD</div>
+                ${leadRows || '<div class="text-[10px] text-[var(--text-faint)]">Belum ada lead.</div>'}
+            </div>
+            <div class="side-sec side-sec-bw grid grid-cols-2 gap-2 pt-1">
                 ${mini('Hari terbaik', days.length ? `${days[0][0]}<br><span class="${days[0][1] >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${f2(days[0][1])}</span>` : '-')}
                 ${mini('Hari terburuk', days.length ? `${days[days.length - 1][0]}<br><span class="${days[days.length - 1][1] >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${f2(days[days.length - 1][1])}</span>` : '-')}
             </div>
-            ${mini('Trade terakhir', last ? `${escHtml(last.pair)} · ${getTradeSide(last)} · <span class="${_p(last) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${f2(_p(last))}</span><br><span class="text-[9px] font-normal text-[var(--text-faint)]">${escHtml(String(last.closed || '-'))}</span>` : '-')}`;
+            <div class="side-sec side-sec-last">
+                ${mini('Trade terakhir', last ? `${escHtml(last.pair)} · ${getTradeSide(last)} · <span class="${_p(last) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${f2(_p(last))}</span><br><span class="text-[9px] font-normal text-[var(--text-faint)]">${escHtml(String(last.closed || '-'))}</span>` : '-')}
+            </div>`;
 
         // Ketuk / Enter pada baris lead: pindah ke Riwayat Trade lalu filter ke lead itu.
         // <select id="fltLead"> tetap jadi sumber nilai, jadi tombol cepat & modal ikut sinkron.
