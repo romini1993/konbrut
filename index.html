@@ -1138,6 +1138,15 @@
         color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
     }
     #statsImportHeader button svg { color: var(--accent-bright); }
+    /* Tombol impor di dalam form Tambah trade (HP & desktop), di atas "Lead yang diikuti" */
+    #formImportBtn {
+        width: 100%; height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px;
+        border: 1px solid var(--border); border-radius: var(--r-box); background: var(--surface-2);
+        color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+        transition: transform .12s ease;
+    }
+    #formImportBtn svg { color: var(--accent-bright); }
+    #formImportBtn:active { transform: scale(.99); }
     #statsSideCard { display: none !important; }                  /* di luar Statistik tetap tersembunyi */
     body[data-view="stats"] #statsSideCard { display: block !important; }
 
@@ -1235,23 +1244,6 @@
     #bfab:active { transform: scale(.94); }
     body[data-view="stats"] #bfab, body[data-view="rekap"] #bfab, body[data-view="riwayat"] #bfab { display: grid; }
     body.kb-open #bfab { display: none !important; }
-    #bfab svg { transition: transform .18s ease; }
-    body.fab-menu-open #bfab svg { transform: rotate(45deg); }
-    #fabMenu {
-        position: fixed; right: 14px; z-index: 45;
-        bottom: calc(var(--bnavH) + 84px + env(safe-area-inset-bottom, 0px));
-        display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
-    }
-    #fabMenu.hidden { display: none !important; }
-    .fab-menu-item {
-        display: inline-flex; align-items: center; gap: 10px; min-width: 150px;
-        padding: 10px 14px; border-radius: 14px;
-        background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
-        box-shadow: 0 10px 24px rgba(0,0,0,.35);
-        font-size: 13px; font-weight: 600; cursor: pointer;
-    }
-    .fab-menu-item:active { transform: scale(.98); }
-    .fab-menu-ico { width: 30px; height: 30px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 
     /* toast naik sedikit supaya tidak menutupi bar */
     #toastHost { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--bnavH) + 12px) !important; }
@@ -1600,7 +1592,7 @@
         .sheet-grab { position: absolute; top: 4px; left: 50%; width: 38px; height: 4px; border-radius: 2px; background: var(--border); transform: translateX(-50%); }
         .sheet-title { font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; }
         .sheet-x { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text-dim); display: grid; place-items: center; cursor: pointer; font-size: 20px !important; line-height: 1; }
-        body.fab-open #bfab, body.fab-open #fabMenu { display: none !important; }
+        body.fab-open #bfab { display: none !important; }
     }
 </style>
 
@@ -1662,6 +1654,10 @@
             <div id="heroSpacer" aria-hidden="true"></div>
 
             <form id="tradeForm" onsubmit="handleSubmit(event)" class="porto-card p-3.5 rounded-2xl space-y-3.5 lg:shrink-0">
+                <button type="button" id="formImportBtn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2h16v-2"/></svg>
+                    <span>Impor massal</span>
+                </button>
                 <div class="field">
                     <span class="field-label">Lead yang diikuti</span>
                     <div class="flex gap-1.5 items-center">
@@ -7014,7 +7010,7 @@
             $('impRun').disabled = !r.ok.length || !!window.__impBusy;
         }
         const openImport = () => {
-            if (typeof window.closeFabMenu === 'function') window.closeFabMenu();
+            if (typeof window.closeFormSheet === 'function') window.closeFormSheet();
             applyLeadOptions(cachedGlobalResponse);
             const sel = $('impLead');
             if (sel) sel.value = '';   // SETIAP buka modal: kosong, wajib pilih manual (tidak default/ingat)
@@ -7023,6 +7019,8 @@
             refresh();
         };
         window.openImport = openImport;
+        const formImportBtn = $('formImportBtn');
+        if (formImportBtn) formImportBtn.onclick = e => { e.preventDefault(); e.stopPropagation(); openImport(); };
         $('impText').addEventListener('input', refresh);
         $('impLead').addEventListener('change', refresh);
         $('impClose').onclick = () => { if (!window.__impBusy) $('importModal').classList.add('hidden'); };
@@ -7126,8 +7124,7 @@
                 if (isOpen('advStatsModal')) { $('advStatsModal').classList.add('hidden'); e.stopImmediatePropagation(); return; }
                 if (isOpen('importModal')) { if (!window.__impBusy) $('importModal').classList.add('hidden'); e.stopImmediatePropagation(); return; }
                 if (isOpen('riwayatFilterModal') && typeof window.closeRiwayatFilter === 'function') { window.closeRiwayatFilter(); e.stopImmediatePropagation(); return; }
-                const pop = $('fltDatePop'); if (pop && !pop.classList.contains('hidden')) { pop.classList.add('hidden'); e.stopImmediatePropagation(); return; }
-                if (document.body.classList.contains('fab-menu-open') && typeof window.closeFabMenu === 'function') { window.closeFabMenu(); e.stopImmediatePropagation(); }
+                const pop = $('fltDatePop'); if (pop && !pop.classList.contains('hidden')) { pop.classList.add('hidden'); e.stopImmediatePropagation(); }
                 return;
             }
             if (e.key !== 'Enter' || e.shiftKey || e.altKey) return;
@@ -7234,21 +7231,7 @@
     </button>
 </nav>
 
-<div id="fabMenu" class="hidden" aria-label="Menu tambah">
-    <button type="button" id="fabMenuImport" class="fab-menu-item">
-        <span class="fab-menu-ico" style="background:rgba(165,168,255,.14);color:#a5a8ff">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2h16v-2"/></svg>
-        </span>
-        <span>Impor</span>
-    </button>
-    <button type="button" id="fabMenuAdd" class="fab-menu-item">
-        <span class="fab-menu-ico" style="background:rgba(52,211,153,.14);color:#34d399">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-        </span>
-        <span>Tambah trade</span>
-    </button>
-</div>
-<button type="button" id="bfab" aria-label="Menu tambah">
+<button type="button" id="bfab" aria-label="Tambah trade">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
 </button>
 
@@ -7292,7 +7275,6 @@
         }
         applyLimit();
         closeFormSheet();
-        closeFabMenu();
         if (body.classList.contains('reorder-on')) setReorder(false);
         if (v !== 'rekap') rkReset();                                   // rentang tanggal Rekap hanya berlaku di halaman Rekap
         window.scrollTo(0, 0);
@@ -7303,43 +7285,12 @@
 
     document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view !== view) setView(b.dataset.view); else window.scrollTo({ top: 0, behavior: 'smooth' }); }));
 
-    // tombol +: buka menu kecil (Impor / Tambah trade). Impor di atas.
+    // tombol +: di HP membuka lembar isian trade (di halaman mana pun); di desktop ke Beranda lalu fokus ke Pairs
     const fab = $('bfab');
-    const fabMenu = $('fabMenu');
-    const fabMenuImport = $('fabMenuImport');
-    const fabMenuAdd = $('fabMenuAdd');
-    function closeFabMenu() {
-        const el = $('fabMenu');   // lookup langsung: aman dipanggil dari setView() walau deklarasi di bawah
-        if (el) el.classList.add('hidden');
-        body.classList.remove('fab-menu-open');
-    }
-    window.closeFabMenu = closeFabMenu;
-    function openFabMenu() {
-        if (!fabMenu) return;
-        fabMenu.classList.remove('hidden');
-        body.classList.add('fab-menu-open');
-    }
-    function toggleFabMenu() {
-        if (!fabMenu) return;
-        if (fabMenu.classList.contains('hidden')) openFabMenu(); else closeFabMenu();
-    }
-    function doAddTrade() {
-        closeFabMenu();
+    if (fab) fab.addEventListener('click', () => {
         if (mq.matches) { openFormSheet(); return; }
         setView('home');
         setTimeout(() => { const p = $('pair'); if (p) p.focus(); }, 240);
-    }
-    function doImport() {
-        closeFabMenu();
-        if (typeof window.openImport === 'function') window.openImport();
-    }
-    if (fab) fab.addEventListener('click', (e) => { e.stopPropagation(); toggleFabMenu(); });
-    if (fabMenuImport) fabMenuImport.addEventListener('click', (e) => { e.stopPropagation(); doImport(); });
-    if (fabMenuAdd) fabMenuAdd.addEventListener('click', (e) => { e.stopPropagation(); doAddTrade(); });
-    document.addEventListener('click', (e) => {
-        if (!fabMenu || fabMenu.classList.contains('hidden')) return;
-        if (fabMenu.contains(e.target) || (fab && fab.contains(e.target))) return;
-        closeFabMenu();
     });
 
     // foto / nama berubah -> bulatan di menu Profil dan halaman Profil ikut diperbarui
@@ -8033,6 +7984,7 @@
         if (formEl && document.activeElement && formEl.contains(document.activeElement)) document.activeElement.blur();
         if (sheetPushed) { sheetPushed = false; sheetIgnorePop = true; try { history.back(); } catch (e) { sheetIgnorePop = false; } }   // buang entri titipan
     }
+    window.closeFormSheet = closeFormSheet;   // dipakai tombol "Impor massal" di dalam form
     if (formEl) {
         const head = document.createElement('div');
         head.className = 'sheet-head';

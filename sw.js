@@ -1,6 +1,6 @@
 // Naikkan versi ini SETIAP kali kamu deploy perubahan (v2, v3, v4, ...)
 // Ini yang memaksa browser membuang cache lama dan ambil aset baru.
-const CACHE_VERSION = 'trade-app-v42-menu-impor';
+const CACHE_VERSION = 'trade-app-v43-impor-di-form';
 const STATIC_ASSETS = ['./', './index.html', './shortcut-url.js', './manifest.json', './icon-64.png', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 // Library dari CDN yang dipakai aplikasi (Tailwind, flatpickr, SweetAlert, font).
