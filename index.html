@@ -1235,6 +1235,23 @@
     #bfab:active { transform: scale(.94); }
     body[data-view="stats"] #bfab, body[data-view="rekap"] #bfab, body[data-view="riwayat"] #bfab { display: grid; }
     body.kb-open #bfab { display: none !important; }
+    #bfab svg { transition: transform .18s ease; }
+    body.fab-menu-open #bfab svg { transform: rotate(45deg); }
+    #fabMenu {
+        position: fixed; right: 14px; z-index: 45;
+        bottom: calc(var(--bnavH) + 84px + env(safe-area-inset-bottom, 0px));
+        display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
+    }
+    #fabMenu.hidden { display: none !important; }
+    .fab-menu-item {
+        display: inline-flex; align-items: center; gap: 10px; min-width: 150px;
+        padding: 10px 14px; border-radius: 14px;
+        background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+        box-shadow: 0 10px 24px rgba(0,0,0,.35);
+        font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .fab-menu-item:active { transform: scale(.98); }
+    .fab-menu-ico { width: 30px; height: 30px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 
     /* toast naik sedikit supaya tidak menutupi bar */
     #toastHost { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--bnavH) + 12px) !important; }
@@ -1583,7 +1600,7 @@
         .sheet-grab { position: absolute; top: 4px; left: 50%; width: 38px; height: 4px; border-radius: 2px; background: var(--border); transform: translateX(-50%); }
         .sheet-title { font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; }
         .sheet-x { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text-dim); display: grid; place-items: center; cursor: pointer; font-size: 20px !important; line-height: 1; }
-        body.fab-open #bfab { display: none !important; }
+        body.fab-open #bfab, body.fab-open #fabMenu { display: none !important; }
     }
 </style>
 
@@ -6457,8 +6474,28 @@
         const lines = String(text).split(/\r?\n/);
         const starts = [];
         lines.forEach((ln, i) => {
-            const m = String(ln).trim().match(/^([BS])\s+([A-Za-z0-9]{3,15})\b/i);
-            if (m) starts.push({ i, side: /^B$/i.test(m[1]) ? 'Buy' : 'Sell', sym: m[2].toUpperCase() });
+            const raw = String(ln).trim();
+            let m = raw.match(/^([BS])\s+([A-Za-z0-9]{3,15})\b/i);
+            let side = '', sym = '';
+            if (m) { side = /^B$/i.test(m[1]) ? 'Buy' : 'Sell'; sym = m[2].toUpperCase(); }
+            if (!m) {
+                // Kata penuh dulu (sebelum compact B/S) supaya "SHORTBTCUSDT"/"SELL..." tidak
+                // salah terpotong jadi S + HORTBTCUSDT.
+                const w = raw.match(/^(BUY|SELL|LONG|SHORT)\s*([A-Za-z0-9]{3,15})$/i);
+                if (w) { m = w; side = /^(BUY|LONG)$/i.test(w[1]) ? 'Buy' : 'Sell'; sym = w[2].toUpperCase(); }
+            }
+            if (!m) {
+                // Compact tanpa spasi: "BSOXLUSDT" / "SSOXLUSDT".
+                // Harus dicek konteks baris berikutnya (Perp/Cross/10x/Ditutup/PNL/dll) supaya
+                // simbol biasa seperti "BTCUSDT" tidak salah terbaca sebagai side=B + pair=TCUSDT.
+                const c = raw.match(/^([BS])([A-Za-z0-9]{2,15}(?:USDT|USDC|BUSD|FDUSD|TUSD))$/i);
+                if (c) {
+                    const next = lines.slice(i + 1, i + 8).map(x => String(x).trim()).filter(Boolean);
+                    const looksBlock = next.some(x => /^(perp|cross|isolated|\d+x|ditutup|closed|pnl|roi|harga|opened|dibuka|vol\.|margin)/i.test(x));
+                    if (looksBlock) { m = c; side = /^B$/i.test(c[1]) ? 'Buy' : 'Sell'; sym = c[2].toUpperCase(); }
+                }
+            }
+            if (m) starts.push({ i, side, sym });
         });
         const used = new Set(), items = [];
         const isLegacy = ln => { const c = impSplit(ln); return c.length === 5 && !!impDate(c[0]) && !!impDate(c[1]); };
@@ -6977,6 +7014,7 @@
             $('impRun').disabled = !r.ok.length || !!window.__impBusy;
         }
         const openImport = () => {
+            if (typeof window.closeFabMenu === 'function') window.closeFabMenu();
             applyLeadOptions(cachedGlobalResponse);
             const sel = $('impLead');
             if (sel) sel.value = '';   // SETIAP buka modal: kosong, wajib pilih manual (tidak default/ingat)
@@ -6984,6 +7022,7 @@
             $('importModal').classList.remove('hidden');
             refresh();
         };
+        window.openImport = openImport;
         $('impText').addEventListener('input', refresh);
         $('impLead').addEventListener('change', refresh);
         $('impClose').onclick = () => { if (!window.__impBusy) $('importModal').classList.add('hidden'); };
@@ -7087,7 +7126,8 @@
                 if (isOpen('advStatsModal')) { $('advStatsModal').classList.add('hidden'); e.stopImmediatePropagation(); return; }
                 if (isOpen('importModal')) { if (!window.__impBusy) $('importModal').classList.add('hidden'); e.stopImmediatePropagation(); return; }
                 if (isOpen('riwayatFilterModal') && typeof window.closeRiwayatFilter === 'function') { window.closeRiwayatFilter(); e.stopImmediatePropagation(); return; }
-                const pop = $('fltDatePop'); if (pop && !pop.classList.contains('hidden')) { pop.classList.add('hidden'); e.stopImmediatePropagation(); }
+                const pop = $('fltDatePop'); if (pop && !pop.classList.contains('hidden')) { pop.classList.add('hidden'); e.stopImmediatePropagation(); return; }
+                if (document.body.classList.contains('fab-menu-open') && typeof window.closeFabMenu === 'function') { window.closeFabMenu(); e.stopImmediatePropagation(); }
                 return;
             }
             if (e.key !== 'Enter' || e.shiftKey || e.altKey) return;
@@ -7194,7 +7234,21 @@
     </button>
 </nav>
 
-<button type="button" id="bfab" aria-label="Tambah trade">
+<div id="fabMenu" class="hidden" aria-label="Menu tambah">
+    <button type="button" id="fabMenuImport" class="fab-menu-item">
+        <span class="fab-menu-ico" style="background:rgba(165,168,255,.14);color:#a5a8ff">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2h16v-2"/></svg>
+        </span>
+        <span>Impor</span>
+    </button>
+    <button type="button" id="fabMenuAdd" class="fab-menu-item">
+        <span class="fab-menu-ico" style="background:rgba(52,211,153,.14);color:#34d399">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        </span>
+        <span>Tambah trade</span>
+    </button>
+</div>
+<button type="button" id="bfab" aria-label="Menu tambah">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
 </button>
 
@@ -7238,6 +7292,7 @@
         }
         applyLimit();
         closeFormSheet();
+        closeFabMenu();
         if (body.classList.contains('reorder-on')) setReorder(false);
         if (v !== 'rekap') rkReset();                                   // rentang tanggal Rekap hanya berlaku di halaman Rekap
         window.scrollTo(0, 0);
@@ -7248,12 +7303,43 @@
 
     document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view !== view) setView(b.dataset.view); else window.scrollTo({ top: 0, behavior: 'smooth' }); }));
 
-    // tombol +: di HP membuka lembar isian trade (di halaman mana pun); di desktop ke Beranda lalu fokus ke Pairs
+    // tombol +: buka menu kecil (Impor / Tambah trade). Impor di atas.
     const fab = $('bfab');
-    if (fab) fab.addEventListener('click', () => {
+    const fabMenu = $('fabMenu');
+    const fabMenuImport = $('fabMenuImport');
+    const fabMenuAdd = $('fabMenuAdd');
+    function closeFabMenu() {
+        const el = $('fabMenu');   // lookup langsung: aman dipanggil dari setView() walau deklarasi di bawah
+        if (el) el.classList.add('hidden');
+        body.classList.remove('fab-menu-open');
+    }
+    window.closeFabMenu = closeFabMenu;
+    function openFabMenu() {
+        if (!fabMenu) return;
+        fabMenu.classList.remove('hidden');
+        body.classList.add('fab-menu-open');
+    }
+    function toggleFabMenu() {
+        if (!fabMenu) return;
+        if (fabMenu.classList.contains('hidden')) openFabMenu(); else closeFabMenu();
+    }
+    function doAddTrade() {
+        closeFabMenu();
         if (mq.matches) { openFormSheet(); return; }
         setView('home');
         setTimeout(() => { const p = $('pair'); if (p) p.focus(); }, 240);
+    }
+    function doImport() {
+        closeFabMenu();
+        if (typeof window.openImport === 'function') window.openImport();
+    }
+    if (fab) fab.addEventListener('click', (e) => { e.stopPropagation(); toggleFabMenu(); });
+    if (fabMenuImport) fabMenuImport.addEventListener('click', (e) => { e.stopPropagation(); doImport(); });
+    if (fabMenuAdd) fabMenuAdd.addEventListener('click', (e) => { e.stopPropagation(); doAddTrade(); });
+    document.addEventListener('click', (e) => {
+        if (!fabMenu || fabMenu.classList.contains('hidden')) return;
+        if (fabMenu.contains(e.target) || (fab && fab.contains(e.target))) return;
+        closeFabMenu();
     });
 
     // foto / nama berubah -> bulatan di menu Profil dan halaman Profil ikut diperbarui

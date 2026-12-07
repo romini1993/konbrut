@@ -4,7 +4,7 @@ PATCH: DATA PER LEAD (trader yang diikuti)
 File hasil patch ada di folder ini:
 - code.gs       -> ganti isi Code.gs di Apps Script lalu DEPLOY ulang (ada action=renameLead baru)
 - index.html    -> ganti index.html di repo GitHub
-- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v41-impor-pilih-lead)
+- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v42-menu-impor)
 - manifest.json   -> ganti manifest.json di repo GitHub (nama/short_name + icon lokal 192/512).
 - icon-64.png     -> favicon tab browser (64x64).
 - icon-180.png    -> apple-touch-icon untuk home screen iOS.
@@ -34,7 +34,7 @@ Langkah pasang
 3. Apps Script -> Terapkan -> Kelola deployment -> pensil -> Versi: Versi baru -> Terapkan.
    Link /exec tidak berubah, jadi Database.js tidak perlu diedit.
 4. Push index.html dan sw.js ke GitHub (repo romini1993/konbrut).
-5. Buka aplikasi. Service worker v41 akan membuang cache lama otomatis.
+5. Buka aplikasi. Service worker v42 akan membuang cache lama otomatis.
 
 PENTING untuk fitur ambil dari link
 -----------------------------------
@@ -155,6 +155,9 @@ Yang berubah di aplikasi
 - v41: kolom lead tujuan di modal Impor SELALU kosong saat modal dibuka ("Pilih lead tujuan").
   Tidak ada default/lead terakhir yang otomatis terpilih. User WAJIB memilih lead dulu;
   selama belum dipilih, ringkasan menampilkan peringatan dan tombol Impor tetap nonaktif.
+- v42: tombol "+" (kanan bawah) sekarang membuka menu kecil: "Impor" di atas dan
+  "Tambah trade" di bawah. Jadi Impor bisa dibuka dari halaman mana pun tanpa lewat Statistik.
+  Menu menutup sendiri saat pilih item, tekan di luar menu, ganti halaman, atau Esc.
 - ANTI-DUPLIKAT: pengecekan memakai JUMLAH kemunculan, bukan sekadar ada/tidaknya. Trade scalping
   yang tanggal/pair/side/PNL-nya identik (mis. SOXL 05/11 Buy 0.03 berulang) tetap dianggap transaksi
   berbeda, jadi tidak lagi kepotong 20 baris seperti sebelumnya. Yang dilewati hanya sebanyak baris
@@ -191,6 +194,12 @@ Impor: semua format diteks langsung ke Modal Impor
   lead default maupun lead terakhir yang otomatis terpilih, dan pilihan tidak diingat. User
   wajib memilih lead manual sebelum menempel/mengimpor; tanpa lead, ringkasan menampilkan
   peringatan dan tombol Impor tetap nonaktif. Ini mencegah trade masuk ke lead yang salah.
+- v42: baris pembuka blok Binance boleh TANPA spasi, mis. "BSOXLUSDT" / "SSOXLUSDT",
+  bukan cuma "B SOXLUSDT". Huruf depan B = Buy, S = Sell. Simbol dibaca sampai akhiran
+  USDT/USDC/BUSD/FDUSD/TUSD dan hanya dianggap blok baru kalau baris berikutnya memang
+  berisi penanda trade (Perp/Cross/10x/Ditutup/PNL/ROI/Dibuka/dll), jadi simbol biasa
+  seperti BTCUSDT tidak salah dipotong. Kata BUY/SELL/LONG/SHORT (dengan atau tanpa spasi
+  sebelum simbol) juga dikenali, mis. "SHORTBTCUSDT" atau "LONG SOXLUSDT".
 - v40: centang "kurangi fee dari PNL" dihapus. PNL Binance dipakai apa adanya
   (= Realized Profit), sesuai data yang memang sudah terpotong fee.
 - TABEL EKSPOR Binance (copy dari Sheet/CSV) sekarang dibaca otomatis. Kolom dicari dari
@@ -272,6 +281,8 @@ Tata letak desktop & tampilan Riwayat
   * v41: lead tujuan di modal Impor wajib dipilih manual (selalu kosong saat dibuka), dan
     urutan Statistik HP dipecah jadi: Impor massal → Per lead → Kalender → Statistik →
     Hari baik/buruk → Trade terakhir → Statistik lanjutan.
+  * v42: tombol "+" membuka menu "Impor" / "Tambah trade" (Impor di atas), dan tempelan
+    Binance tanpa spasi ("BSOXLUSDT") sudah terbaca. Kata BUY/SELL/LONG/SHORT juga diterima.
   * "Per hari": setelah baris TOTAL ada satu baris ringkasan per tanggal; ketuk baris
     untuk membuka kartu-kartu trade di dalamnya. Grup benar-benar per hari, walaupun
     Closed membawa jam.
@@ -350,7 +361,7 @@ Ganti ikon aplikasi
    icon-64.png untuk favicon tab, icon-180.png untuk apple-touch-icon iOS.
 3. manifest.json memakai icon-192.png ("any") dan icon-512.png ("any maskable").
    Jangan pakai URL CDN /128/ lalu diklaim 512x512 — hasilnya buram dan bisa gagal install.
-4. Push juga sw.js (v41-impor-pilih-lead) supaya cache lama dibuang.
+4. Push juga sw.js (v42-menu-impor) supaya cache lama dibuang.
 5. Nama di bawah icon diatur lewat "short_name"; warna status bar lewat "theme_color".
 
 Pintasan Profil (Binance & Sheet)
