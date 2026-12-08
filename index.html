@@ -1139,14 +1139,14 @@
     }
     #statsImportHeader button svg { color: var(--accent-bright); }
     /* Tombol impor di dalam form Tambah trade (HP & desktop), di atas "Lead yang diikuti" */
-    #formImportBtn {
+    #formImportBtn, #formCalcBtn {
         width: 100%; height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px;
         border: 1px solid var(--border); border-radius: var(--r-box); background: var(--surface-2);
         color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
         transition: transform .12s ease;
     }
-    #formImportBtn svg { color: var(--accent-bright); }
-    #formImportBtn:active { transform: scale(.99); }
+    #formImportBtn svg, #formCalcBtn svg { color: var(--accent-bright); }
+    #formImportBtn:active, #formCalcBtn:active { transform: scale(.99); }
     #statsSideCard { display: none !important; }                  /* di luar Statistik tetap tersembunyi */
     body[data-view="stats"] #statsSideCard { display: block !important; }
 
@@ -1596,6 +1596,592 @@
     }
 </style>
 
+<style id="calc-page-css">
+    /* Kalkulator PnL: halaman penuh di atas app, dibuka dari lembar Tambah trade */
+    #calcPage {
+        position: fixed; inset: 0; z-index: 96;
+        overflow-y: auto; overflow-x: hidden;
+        background: #080b12;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+    #calcPage[hidden] { display: none !important; }
+    #calcHost { display: block; min-height: 100%; }
+    body.calc-open { overflow: hidden; }
+</style>
+<template id="calcStyleTpl">
+<style>
+:host {
+    color-scheme: dark;
+    --bg: #080b12;
+    --panel: rgba(255, 255, 255, 0.04);
+    --panel-2: #0b1220;
+    --line: #1b2536;
+    --line-soft: rgba(255, 255, 255, 0.05);
+    --text: #e8eefc;
+    --muted: #8794ab;
+    --muted-2: #6b7a92;
+    --green: #34d399;
+    --red: #fb7185;
+    --accent: #818cf8;
+    --cyan: #22d3ee;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+  :host {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    background:
+      radial-gradient(1200px 620px at 12% -12%, rgba(99, 102, 241, 0.18), transparent 60%),
+      radial-gradient(900px 520px at 92% -4%, rgba(34, 211, 238, 0.10), transparent 55%),
+      radial-gradient(800px 500px at 50% 120%, rgba(99, 102, 241, 0.08), transparent 60%),
+      var(--bg);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 34px 20px 72px;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .logo {
+    width: 46px; height: 46px; flex: 0 0 auto;
+    border-radius: 14px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, #818cf8, #22d3ee);
+    box-shadow: 0 12px 30px -8px rgba(99, 102, 241, 0.65);
+  }
+  .logo svg { width: 24px; height: 24px; }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .pill {
+    font: 700 11.5px/1 var(--mono);
+    letter-spacing: 0.08em;
+    padding: 10px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--muted);
+    white-space: nowrap;
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+  }
+  .pill.long { color: var(--green); border-color: rgba(52, 211, 153, 0.4); background: rgba(52, 211, 153, 0.08); }
+  .pill.short { color: var(--red); border-color: rgba(251, 113, 133, 0.4); background: rgba(251, 113, 133, 0.08); }
+  .pill.mini { font-size: 10px; padding: 7px 10px; letter-spacing: 0.06em; }
+
+  /* ---------- Layout ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: 1.02fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 920px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 22px;
+    box-shadow: 0 30px 70px -40px rgba(0, 0, 0, 0.95);
+    backdrop-filter: blur(6px);
+  }
+  .card.result {
+    border-color: rgba(129, 140, 248, 0.24);
+    background:
+      radial-gradient(600px 200px at 100% 0%, rgba(99, 102, 241, 0.12), transparent 70%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .card-head h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ---------- Inputs ---------- */
+  .field { margin-bottom: 15px; }
+  .field:last-child { margin-bottom: 0; }
+  label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  input[type="text"],
+  input[type="number"] {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  }
+  input::placeholder { color: #4c5870; }
+  input[type="text"]:focus,
+  input[type="number"]:focus {
+    border-color: rgba(129, 140, 248, 0.75);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
+    background: #0c1526;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  .inp-group { position: relative; display: block; }
+  .inp-group input { padding-right: 54px; }
+  .inp-group .suffix,
+  .inp-group .prefix {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--muted-2);
+    pointer-events: none;
+  }
+  .inp-group .suffix { right: 13px; }
+  .inp-group .prefix { left: 13px; }
+  .inp-group.has-prefix input { padding-left: 27px; }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 380px) { .row2 { grid-template-columns: 1fr; } }
+
+  /* Direction toggle */
+  .seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+  }
+  .seg-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 11px 10px;
+    border-radius: 10px;
+    font: 700 13.5px/1 inherit;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+  }
+  .seg-btn:hover { color: var(--text); }
+  .seg-btn[data-dir="long"].active {
+    background: rgba(52, 211, 153, 0.13);
+    color: var(--green);
+    box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.4);
+  }
+  .seg-btn[data-dir="short"].active {
+    background: rgba(251, 113, 133, 0.13);
+    color: var(--red);
+    box-shadow: inset 0 0 0 1px rgba(251, 113, 133, 0.4);
+  }
+  .seg-btn[data-mode="isolated"].active,
+  .seg-btn[data-mode="cross"].active {
+    background: rgba(99, 102, 241, 0.16);
+    color: #a5b4fc;
+    box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.5);
+  }
+  [hidden] { display: none !important; }
+
+  /* Leverage slider */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    margin: 10px 0 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      #818cf8 0%,
+      #22d3ee var(--fill, 7%),
+      #1a2436 var(--fill, 7%)
+    );
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 19px; height: 19px;
+    border-radius: 50%;
+    background: #eef2ff;
+    border: 3.5px solid #6366f1;
+    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.6);
+    cursor: grab;
+  }
+  input[type="range"]::-webkit-slider-thumb:active { cursor: grabbing; }
+  input[type="range"]::-moz-range-thumb {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: #eef2ff;
+    border: 3.5px solid #6366f1;
+    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.6);
+    cursor: grab;
+  }
+  .range-scale {
+    display: flex;
+    justify-content: space-between;
+    font: 600 10px/1 var(--mono);
+    color: var(--muted-2);
+    letter-spacing: 0.04em;
+  }
+
+  /* Advanced */
+  details.adv {
+    margin-top: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.02);
+    padding: 0 14px;
+  }
+  details.adv[open] { padding-bottom: 4px; }
+  details.adv summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 12px 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details.adv summary::-webkit-details-marker { display: none; }
+  details.adv summary::after {
+    content: "+";
+    font-size: 16px;
+    color: var(--muted-2);
+    transition: transform 0.2s;
+  }
+  details.adv[open] summary::after { content: "–"; }
+  details.adv .row2 { margin-top: 4px; }
+
+  .hint {
+    margin: 12px 0 0;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--muted-2);
+  }
+  .hint.bad { color: #fda4af; }
+
+  .btn-ghost {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    font: 700 11.5px/1 inherit;
+    letter-spacing: 0.04em;
+    padding: 9px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .btn-ghost:hover {
+    color: var(--text);
+    border-color: #2d3d58;
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .btn-ghost:active { transform: translateY(1px); }
+
+  /* ---------- Result ---------- */
+  .pnl {
+    margin-top: 2px;
+    font-family: var(--mono);
+    font-size: clamp(32px, 4.6vw, 44px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.15s;
+  }
+  .pnl.pos { color: var(--green); }
+  .pnl.neg { color: var(--red); }
+  .pnl-sub {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 11px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .chip-roi {
+    font: 700 11.5px/1 var(--mono);
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .chip-roi.pos {
+    color: var(--green);
+    background: rgba(52, 211, 153, 0.1);
+    border-color: rgba(52, 211, 153, 0.32);
+  }
+  .chip-roi.neg {
+    color: var(--red);
+    background: rgba(251, 113, 133, 0.1);
+    border-color: rgba(251, 113, 133, 0.32);
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .stat {
+    padding: 12px 13px;
+    border-radius: 14px;
+    border: 1px solid var(--line-soft);
+    background: rgba(255, 255, 255, 0.028);
+    min-width: 0;
+  }
+  .stat .k {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .stat .v {
+    margin-top: 5px;
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stat .s {
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--muted-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stat.danger { border-color: rgba(251, 113, 133, 0.22); background: rgba(251, 113, 133, 0.055); }
+  .stat.danger .v { color: #fda4af; }
+
+  .warn {
+    display: none;
+    margin-top: 14px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    border: 1px solid rgba(251, 113, 133, 0.32);
+    background: rgba(251, 113, 133, 0.1);
+    color: #fecdd3;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .warn.show { display: block; }
+
+  .target {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.09);
+  }
+  .target-head {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+  .chip {
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--muted);
+    padding: 8px 12px;
+    border-radius: 999px;
+    font: 700 11.5px/1 var(--mono);
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .chip:hover { color: var(--text); }
+  .chip.active {
+    color: var(--accent);
+    border-color: rgba(129, 140, 248, 0.55);
+    background: rgba(99, 102, 241, 0.13);
+  }
+  .target-out {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 13px;
+  }
+  .target-out .v {
+    font-family: var(--mono);
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #a5b4fc;
+  }
+  .target-out .s { font-size: 11.5px; color: var(--muted-2); }
+
+  /* ---------- Table ---------- */
+  .table-wrap { overflow-x: auto; margin-top: 2px; }
+  table {
+    width: 100%;
+    min-width: 460px;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  th {
+    padding: 8px 10px;
+    text-align: right;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px;
+    text-align: right;
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    border-top: 1px solid var(--line-soft);
+    white-space: nowrap;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  tbody tr:hover { background: rgba(255, 255, 255, 0.022); }
+  tr.entry-row { background: rgba(99, 102, 241, 0.075); }
+  tr.entry-row td:first-child { color: var(--accent); font-weight: 700; }
+  .pos-text { color: var(--green); }
+  .neg-text { color: var(--red); }
+  .tag-liq {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: rgba(251, 113, 133, 0.16);
+    color: #fda4af;
+    vertical-align: 1px;
+  }
+  .empty {
+    padding: 30px 10px !important;
+    text-align: center !important;
+    color: var(--muted-2);
+    font-family: inherit;
+    white-space: normal;
+  }
+
+  .foot {
+    margin: 22px 0 0;
+    text-align: center;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--muted-2);
+  }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 26px;
+    transform: translate(-50%, 16px);
+    padding: 11px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(129, 140, 248, 0.4);
+    background: rgba(15, 20, 34, 0.96);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.9);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 480px) {
+    .wrap { padding: 24px 14px 56px; }
+    .card { padding: 18px; border-radius: 18px; }
+    .stat .v { font-size: 13.5px; }
+  }
+
+  /* ---------- Kalkulator: pembungkus & tombol kembali ---------- */
+  :host { display: block; min-height: 100vh; }
+  .brand { flex: 1 1 auto; }
+  .calc-back {
+    width: 38px; height: 38px; flex: 0 0 auto; display: grid; place-items: center;
+    border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2);
+    color: var(--text); cursor: pointer;
+  }
+  .calc-back:active { transform: scale(.95); }
+  .calc-back svg { display: block; }
+
+</style>
+</template>
 </head>
 <body class="relative" data-view="home">
     <div class="bg-glow"></div>
@@ -1657,6 +2243,10 @@
                 <button type="button" id="formImportBtn">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2h16v-2"/></svg>
                     <span>Impor massal</span>
+                </button>
+                <button type="button" id="formCalcBtn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7"/><path d="M9 11.5h.01"/><path d="M12 11.5h.01"/><path d="M15 11.5h.01"/><path d="M9 15h.01"/><path d="M12 15h.01"/><path d="M15 15h.01"/><path d="M9 18.5h.01"/><path d="M12 18.5h.01"/><path d="M15 18.5h.01"/></svg>
+                    <span>Kalkulator PnL</span>
                 </button>
                 <div class="field">
                     <span class="field-label">Lead yang diikuti</span>
@@ -1882,6 +2472,224 @@
 
     </div>
     </main>
+
+        <div id="calcPage" class="calc-page" hidden>
+        <div id="calcHost"></div>
+    </div>
+
+<template id="calcTpl">
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <button type="button" class="calc-back" data-calc-close aria-label="Tutup kalkulator">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4 16.5l4.2-5.2 3 2.6L20 6.5" stroke="#06121a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M15.5 6.5H20V11" stroke="#06121a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Futures PnL Calculator</h1>
+        <p class="sub">Simulasi margin, ukuran posisi, dan profit/loss futures USDT-M</p>
+      </div>
+    </div>
+    <div class="pill" id="pairPill">—</div>
+  </header>
+
+  <main class="grid">
+    <!-- ===== Input ===== -->
+    <section class="card" aria-label="Parameter posisi">
+      <div class="card-head">
+        <h2>Parameter Posisi</h2>
+        <button type="button" class="btn-ghost" id="resetBtn">Reset</button>
+      </div>
+
+      <div class="field">
+        <label for="coin">Nama Coin</label>
+        <input id="coin" type="text" placeholder="BTC" autocomplete="off" spellcheck="false" maxlength="12" />
+      </div>
+
+      <div class="field">
+        <label>Arah Posisi</label>
+        <div class="seg" id="dirSeg" role="group" aria-label="Arah posisi">
+          <button type="button" class="seg-btn" data-dir="long">Buy / Long</button>
+          <button type="button" class="seg-btn" data-dir="short">Sell / Short</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Mode Margin</label>
+        <div class="seg" id="modeSeg" role="group" aria-label="Mode margin">
+          <button type="button" class="seg-btn" data-mode="cross">Cross</button>
+          <button type="button" class="seg-btn" data-mode="isolated">Isolated</button>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="margin">Margin</label>
+          <div class="inp-group">
+            <input id="margin" type="text" inputmode="decimal" autocomplete="off" placeholder="1000" />
+            <span class="suffix">USDT</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="levNum">Leverage</label>
+          <div class="inp-group">
+            <input id="levNum" type="text" inputmode="decimal" autocomplete="off" placeholder="20" />
+            <span class="suffix">x</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <input id="levRange" type="range" min="1" max="125" step="1" value="20" aria-label="Leverage slider" />
+        <div class="range-scale"><span>1x</span><span>25x</span><span>50x</span><span>75x</span><span>125x</span></div>
+      </div>
+
+      <div class="field" id="walletField" hidden>
+        <label for="wallet">Saldo Dompet (cross)</label>
+        <div class="inp-group">
+          <input id="wallet" type="text" inputmode="decimal" autocomplete="off" placeholder="5000" />
+          <span class="suffix">USDT</span>
+        </div>
+        <p class="hint" style="margin-top: 7px">Seluruh saldo jadi jaminan posisi. Likuidasi dihitung dari saldo ini, bukan dari margin.</p>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="entry">Harga Entry</label>
+          <div class="inp-group has-prefix">
+            <span class="prefix">$</span>
+            <input id="entry" type="text" inputmode="decimal" autocomplete="off" placeholder="65000" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="exit">Harga Exit</label>
+          <div class="inp-group has-prefix">
+            <span class="prefix">$</span>
+            <input id="exit" type="text" inputmode="decimal" autocomplete="off" placeholder="71500" />
+          </div>
+        </div>
+      </div>
+
+      <details class="adv" hidden>
+        <summary>Pengaturan lanjutan</summary>
+        <div class="row2">
+          <div class="field">
+            <label for="fee">Fee per transaksi</label>
+            <div class="inp-group">
+              <input id="fee" type="text" inputmode="decimal" autocomplete="off" placeholder="0.05" />
+              <span class="suffix">%</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="mmr">Maintenance margin</label>
+            <div class="inp-group">
+              <input id="mmr" type="text" inputmode="decimal" autocomplete="off" placeholder="0.5" />
+              <span class="suffix">%</span>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="field">
+        <label for="hasil">Hasil (PnL bersih)</label>
+        <div class="inp-group">
+          <input id="hasil" type="text" inputmode="decimal" autocomplete="off" placeholder="100" />
+          <span class="suffix">USDT</span>
+        </div>
+        <p class="hint" id="hasilHint" style="margin-top: 7px">Ketik hasil di sini → harga exit menyesuaikan. Ubah harga exit → hasil ikut menyesuaikan.</p>
+      </div>
+
+      <p class="hint">Isolated: likuidasi dihitung dari margin posisi. Cross: likuidasi dihitung dari seluruh saldo dompet. Belum termasuk funding rate dan slippage.</p>
+    </section>
+
+    <!-- ===== Result ===== -->
+    <section class="card result" aria-label="Hasil kalkulasi" aria-live="polite">
+      <div class="card-head">
+        <h2>Hasil</h2>
+        <button type="button" class="btn-ghost" id="copyBtn">Salin</button>
+      </div>
+
+      <div class="pnl" id="pnl">—</div>
+      <div class="pnl-sub">
+        <span class="chip-roi" id="roi">ROI —</span>
+        <span id="pnlSub">Isi parameter posisi untuk mulai menghitung</span>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="k">Ukuran Posisi</div>
+          <div class="v" id="statSize">—</div>
+          <div class="s" id="statSizeSub">—</div>
+        </div>
+        <div class="stat">
+          <div class="k">Total Fee (est)</div>
+          <div class="v" id="statFee">—</div>
+          <div class="s" id="statFeeSub">—</div>
+        </div>
+        <div class="stat">
+          <div class="k">Perubahan Harga</div>
+          <div class="v" id="statMove">—</div>
+          <div class="s" id="statMoveSub">—</div>
+        </div>
+        <div class="stat danger">
+          <div class="k">Harga Likuidasi</div>
+          <div class="v" id="statLiq">—</div>
+          <div class="s" id="statLiqSub">—</div>
+        </div>
+      </div>
+
+      <div class="warn" id="liqWarn" role="alert"></div>
+
+      <div class="target">
+        <div class="target-head">Harga untuk target ROI</div>
+        <div class="chips" id="roiChips">
+          <button type="button" class="chip" data-roi="10">+10%</button>
+          <button type="button" class="chip" data-roi="25">+25%</button>
+          <button type="button" class="chip" data-roi="50">+50%</button>
+          <button type="button" class="chip" data-roi="100">+100%</button>
+        </div>
+        <div class="target-out">
+          <span class="v" id="targetPrice">—</span>
+          <span class="s" id="targetMove">—</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Scenarios ===== -->
+  <section class="card" style="margin-top: 18px" aria-label="Skenario harga">
+    <div class="card-head">
+      <h2>Skenario Harga</h2>
+      <span class="pill mini" id="modeBadge">ISOLATED MARGIN</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Pergerakan</th>
+            <th>Harga</th>
+            <th>PnL Bersih</th>
+            <th>ROI</th>
+          </tr>
+        </thead>
+        <tbody id="scenarioBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="foot">
+    Estimasi untuk futures USDT-M. Mode isolated memakai margin posisi; mode cross memakai seluruh saldo
+    dompet. Hasil aktual bisa berbeda karena funding rate, slippage, dan aturan likuidasi masing-masing bursa.
+  </p>
+</div>
+
+<div class="toast" id="toast" role="status">Tersalin ke clipboard</div>
+</template>
 
     <!-- ACTION SHEET: Edit / Hapus -->
     <div id="actionModal" onclick="if(event.target===this) closeActionModal()" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4 hidden">
@@ -7963,7 +8771,18 @@
     window.addEventListener('resize', measureNav); window.addEventListener('load', measureNav); measureNav();
     // Tombol Kembali (HP): saat lembar dibuka kita "titip" satu entri riwayat, jadi Kembali menutup lembar dulu
     let sheetPushed = false, sheetIgnorePop = false;
+    let calcPushed = false, calcIgnorePop = false;
+    const calcPageEl = $('calcPage');
+    const calcHostEl = $('calcHost');
+    let calcShadow = null;
     window.addEventListener('popstate', () => {
+        if (calcIgnorePop) { calcIgnorePop = false; return; }
+        if (calcPushed) {                                           // tombol Kembali: tutup kalkulator
+            calcPushed = false;
+            if (calcPageEl) calcPageEl.hidden = true;
+            body.classList.remove('calc-open');
+            return;
+        }
         if (sheetIgnorePop) { sheetIgnorePop = false; return; }
         if (sheetPushed) {                                           // entri sudah dibuang oleh tombol Kembali
             sheetPushed = false;
@@ -7985,6 +8804,656 @@
         if (sheetPushed) { sheetPushed = false; sheetIgnorePop = true; try { history.back(); } catch (e) { sheetIgnorePop = false; } }   // buang entri titipan
     }
     window.closeFormSheet = closeFormSheet;   // dipakai tombol "Impor massal" di dalam form
+
+    // ───────── Kalkulator PnL (dibuka dari lembar Tambah trade) ─────────
+    function ensureCalc() {
+        if (calcShadow || !calcHostEl) return calcShadow;
+        const styleTpl = $('calcStyleTpl'), calcTpl = $('calcTpl');
+        if (!styleTpl || !calcTpl) return null;
+        try {
+            calcShadow = calcHostEl.attachShadow({ mode: 'open' });
+            calcShadow.appendChild(styleTpl.content.cloneNode(true));
+            calcShadow.appendChild(calcTpl.content.cloneNode(true));
+            initPnlCalc(calcShadow);
+        } catch (e) { calcShadow = null; }
+        return calcShadow;
+    }
+    function openCalc() {
+        if (!calcPageEl) return;
+        const wasSheet = body.classList.contains('fab-open');
+        const hadSheetEntry = wasSheet && sheetPushed;
+        if (wasSheet) {                                     // tutup tampilan lembar; entri riwayat dipakai kalkulator
+            body.classList.remove('fab-open');
+            if (formEl && document.activeElement && formEl.contains(document.activeElement)) document.activeElement.blur();
+            sheetPushed = false;
+        }
+        if (hadSheetEntry) {
+            calcPushed = true;
+        } else if (!calcPushed) {
+            try { history.pushState({ calcPage: true }, ''); calcPushed = true; } catch (e) { calcPushed = false; }
+        }
+        ensureCalc();
+        calcPageEl.hidden = false;
+        body.classList.add('calc-open');
+        calcPageEl.scrollTop = 0;
+    }
+    function closeCalc() {
+        if (!calcPageEl || calcPageEl.hidden) return;
+        calcPageEl.hidden = true;
+        body.classList.remove('calc-open');
+        if (calcPushed) { calcPushed = false; calcIgnorePop = true; try { history.back(); } catch (e) { calcIgnorePop = false; } }
+    }
+    window.openPnlCalc = openCalc;
+    window.closePnlCalc = closeCalc;
+    const formCalcBtn = $('formCalcBtn');
+    if (formCalcBtn) formCalcBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openCalc(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && calcPageEl && !calcPageEl.hidden) closeCalc(); }, true);
+
+    function initPnlCalc(root) {
+      "use strict";
+
+      var $ = function (id) { return root.getElementById(id); };
+      var KEY = "futures-pnl-calc-v3";
+      var MAX_LEV = 125;
+
+      var DEFAULTS = {
+        coin: "",
+        dir: "long",
+        mode: "cross",
+        margin: "",
+        wallet: "",
+        lev: "20",
+        entry: "",
+        exit: "",
+        fee: "0.05",
+        mmr: "0.5",
+        roi: 25,
+        hasil: ""
+      };
+
+      var state = { dir: "long", mode: "cross", roi: 25 };
+      var snapshot = null;
+      var lastEdited = null;
+      var toastTimer = null;
+
+      /* ---------- Helpers ---------- */
+      function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
+
+      function parseNum(value) {
+        if (value === null || value === undefined) return NaN;
+        var s = String(value).trim().replace(/\s+/g, "").replace(/,/g, ".");
+        if (!s) return NaN;
+        if (!/^-?\d*\.?\d+$/.test(s)) return NaN;
+        var n = Number(s);
+        return isFinite(n) ? n : NaN;
+      }
+
+      function nf(n, min, max) {
+        return Number(n).toLocaleString("en-US", {
+          minimumFractionDigits: min,
+          maximumFractionDigits: max
+        });
+      }
+
+      function fmtMoney(n) {
+        var a = Math.abs(n);
+        var max = a >= 1 ? 2 : a >= 0.01 ? 4 : 8;
+        return (n < 0 ? "-" : "") + "$" + nf(a, a >= 1 ? 2 : 0, max);
+      }
+
+      function fmtPrice(n) {
+        var a = Math.abs(n);
+        var max = a >= 1000 ? 2 : a >= 1 ? 4 : a >= 0.01 ? 6 : 8;
+        return "$" + nf(a, a >= 1000 ? 2 : 2, max);
+      }
+
+      function fmtSignedMoney(n) {
+        var v = Math.abs(n) < 0.005 ? 0 : n;
+        var sign = v > 0 ? "+" : v < 0 ? "-" : "";
+        return sign + fmtMoney(Math.abs(v));
+      }
+
+      function fmtPct(n) {
+        var v = Math.abs(n) < 0.005 ? 0 : n;
+        return (v > 0 ? "+" : "") + nf(v, 2, 2) + "%";
+      }
+
+      function fmtLev(n) {
+        return nf(n, 0, 2) + "x";
+      }
+
+      /* ---------- Persistence ---------- */
+      function persist() {
+        try {
+          var data = {
+            coin: $("coin").value,
+            dir: state.dir,
+            mode: state.mode,
+            margin: $("margin").value,
+            wallet: $("wallet").value,
+            lev: $("levNum").value,
+            entry: $("entry").value,
+            exit: $("exit").value,
+            fee: $("fee").value,
+            mmr: $("mmr").value,
+            roi: state.roi,
+            hasil: $("hasil").value
+          };
+          localStorage.setItem(KEY, JSON.stringify(data));
+        } catch (e) { /* ignore */ }
+      }
+
+      function load() {
+        var data = {};
+        try {
+          data = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
+        } catch (e) { data = {}; }
+
+        var merged = {};
+        Object.keys(DEFAULTS).forEach(function (k) {
+          merged[k] = data[k] !== undefined && data[k] !== null ? data[k] : DEFAULTS[k];
+        });
+        if (merged.dir !== "short") merged.dir = "long";
+        if (merged.mode !== "cross") merged.mode = "isolated";
+        var roi = parseNum(merged.roi);
+        state.roi = isFinite(roi) && roi > 0 ? roi : DEFAULTS.roi;
+
+        $("coin").value = merged.coin;
+        $("margin").value = merged.margin;
+        $("wallet").value = merged.wallet;
+        $("levNum").value = merged.lev;
+        $("entry").value = merged.entry;
+        $("exit").value = merged.exit;
+        $("fee").value = merged.fee;
+        $("mmr").value = merged.mmr;
+        $("hasil").value = merged.hasil;
+        state.dir = merged.dir;
+        state.mode = merged.mode;
+
+        var ex = parseNum(merged.exit);
+        var hs = parseNum(merged.hasil);
+        lastEdited = isFinite(ex) && ex > 0 ? "exit" : (isFinite(hs) ? "hasil" : null);
+      }
+
+      /* ---------- UI helpers ---------- */
+      function syncDirButtons() {
+        Array.prototype.forEach.call(root.querySelectorAll(".seg-btn"), function (btn) {
+          btn.classList.toggle("active", btn.getAttribute("data-dir") === state.dir);
+        });
+      }
+
+      function syncModeButtons() {
+        Array.prototype.forEach.call(root.querySelectorAll("#modeSeg .seg-btn"), function (btn) {
+          btn.classList.toggle("active", btn.getAttribute("data-mode") === state.mode);
+        });
+        $("walletField").hidden = state.mode !== "cross";
+      }
+
+      function syncRoiChips() {
+        Array.prototype.forEach.call(root.querySelectorAll("#roiChips .chip"), function (btn) {
+          btn.classList.toggle("active", Number(btn.getAttribute("data-roi")) === state.roi);
+        });
+      }
+
+      function updateRange() {
+        var lev = parseNum($("levNum").value);
+        if (!isFinite(lev)) lev = Number($("levRange").value) || 1;
+        var pct = ((clamp(lev, 1, MAX_LEV) - 1) / (MAX_LEV - 1)) * 100;
+        $("levRange").style.setProperty("--fill", pct + "%");
+        $("levRange").value = String(clamp(Math.round(lev), 1, MAX_LEV));
+      }
+
+      function toast(msg) {
+        var el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove("show"); }, 1700);
+      }
+
+      /* ---------- Core calculation ---------- */
+      function calc() {
+        var coin = ($("coin").value || "").trim().toUpperCase();
+        var dir = state.dir;
+        var mode = state.mode;
+        var margin = parseNum($("margin").value);
+        var wallet = parseNum($("wallet").value);
+        var lev = parseNum($("levNum").value);
+        var entry = parseNum($("entry").value);
+        var feePct = parseNum($("fee").value);
+        var mmrPct = parseNum($("mmr").value);
+
+        var feeRate = (isFinite(feePct) && feePct > 0 ? feePct : 0) / 100;
+        var mmr = (isFinite(mmrPct) && mmrPct > 0 ? mmrPct : 0) / 100;
+
+        // Header pill
+        var pill = $("pairPill");
+        pill.textContent = (coin || "—") + "USDT · " + (dir === "long" ? "LONG" : "SHORT") +
+          " " + (isFinite(lev) ? fmtLev(lev) : "—") + (mode === "cross" ? " · CROSS" : "");
+        pill.className = "pill " + dir;
+        $("modeBadge").textContent = mode === "cross" ? "CROSS MARGIN" : "ISOLATED MARGIN";
+
+        var okBase = isFinite(margin) && margin > 0 &&
+                     isFinite(lev) && lev >= 1 && lev <= MAX_LEV &&
+                     isFinite(entry) && entry > 0;
+
+        if (!okBase) {
+          snapshot = null;
+          $("pnl").textContent = "—";
+          $("pnl").className = "pnl";
+          $("roi").textContent = "ROI —";
+          $("roi").className = "chip-roi";
+          $("pnlSub").textContent = "Lengkapi margin, leverage, dan harga entry";
+          ["statSize", "statFee", "statMove", "statLiq"].forEach(function (id) {
+            $(id).textContent = "—";
+          });
+          ["statSizeSub", "statFeeSub", "statMoveSub", "statLiqSub"].forEach(function (id) {
+            $(id).textContent = "—";
+          });
+          $("statLiq").parentElement.classList.add("danger");
+          $("liqWarn").classList.remove("show");
+          $("targetPrice").textContent = "—";
+          $("targetMove").textContent = "—";
+          setHasilHint("");
+          $("scenarioBody").innerHTML =
+            '<tr><td colspan="4" class="empty">Isi margin, leverage, dan harga entry untuk melihat skenario.</td></tr>';
+          return;
+        }
+
+        var notional = margin * lev;
+        var qty = notional / entry;
+        var entryFee = notional * feeRate;
+
+        // Cross margin memakai seluruh saldo dompet. Isolated memakai margin posisi.
+        var walletValid = isFinite(wallet) && wallet > 0;
+        var collateral = mode === "cross" ? (walletValid ? wallet : NaN) : margin;
+
+        var liq;
+        if (mode === "cross") {
+          liq = walletValid
+            ? (dir === "long"
+                ? (qty * entry - collateral) / (qty * (1 - mmr))
+                : (qty * entry + collateral) / (qty * (1 + mmr)))
+            : NaN;
+        } else {
+          liq = dir === "long"
+            ? (entry * (1 - 1 / lev)) / (1 - mmr)
+            : (entry * (1 + 1 / lev)) / (1 + mmr);
+        }
+        var hasLiq = isFinite(liq) && liq > 0;
+
+        // Position size
+        $("statSize").textContent = nf(qty, 0, 6) + (coin ? " " + coin : "");
+        $("statSizeSub").textContent = "Notional " + fmtMoney(notional);
+
+        // Liquidation
+        if (hasLiq) {
+          $("statLiq").textContent = fmtPrice(liq);
+          var liqDist = (Math.abs(entry - liq) / entry) * 100;
+          $("statLiqSub").textContent = "≈ " + nf(liqDist, 2, 2) + "% " +
+            (dir === "long" ? "di bawah" : "di atas") + " entry" +
+            (mode === "cross" ? " · cross" : "");
+        } else if (mode === "cross" && !walletValid) {
+          $("statLiq").textContent = "—";
+          $("statLiqSub").textContent = "isi saldo dompet (cross)";
+        } else {
+          $("statLiq").textContent = "Tidak ada";
+          $("statLiqSub").textContent = "saldo menutupi seluruh notional";
+        }
+        $("statLiq").parentElement.classList.toggle("danger", hasLiq);
+
+        // --- HASIL <-> HARGA EXIT (dua arah) ---
+        var hasil = parseNum($("hasil").value);
+        var from = lastEdited;
+
+        if (from === "hasil" && isFinite(hasil)) {
+          var need = exitForTarget(hasil, entry, qty, feeRate, entryFee, dir);
+          var beyond = hasLiq && (dir === "long" ? need <= liq : need >= liq);
+          if (isFinite(need) && need > 0 && !beyond) {
+            $("exit").value = roundForInput(need);
+            setHasilHint("");
+          } else {
+            $("exit").value = "";
+            setHasilHint(beyond
+              ? "Target melewati harga likuidasi (" + fmtPrice(liq) + "). Perkecil hasil atau tambah saldo."
+              : "Target tidak mungkin dengan ukuran posisi ini.");
+          }
+        } else {
+          setHasilHint("");
+        }
+
+        var exit = parseNum($("exit").value);
+        var hasExit = isFinite(exit) && exit > 0;
+
+        if (!hasExit) {
+          snapshot = null;
+          if (from === "exit") $("hasil").value = "";
+          $("pnl").textContent = "—";
+          $("pnl").className = "pnl";
+          $("roi").textContent = "ROI —";
+          $("roi").className = "chip-roi";
+          $("pnlSub").textContent = "Isi harga exit atau hasil untuk menghitung PnL";
+          $("statFee").textContent = fmtMoney(entryFee);
+          $("statFeeSub").textContent = "fee entry saja";
+          $("statMove").textContent = "—";
+          $("statMoveSub").textContent = "—";
+          $("liqWarn").classList.remove("show");
+          renderTarget(entry, lev, dir);
+          renderScenario(entry, liq, qty, margin, feeRate, dir, coin, null, collateral);
+          return;
+        }
+
+        var liquidated = hasLiq && (dir === "long" ? exit <= liq : exit >= liq);
+        var movePct = ((exit - entry) / entry) * 100;
+        var gross = (dir === "long" ? exit - entry : entry - exit) * qty;
+        var exitFee = qty * Math.abs(exit) * feeRate;
+        var fees = entryFee + exitFee;
+        var net = liquidated ? -collateral : gross - fees;
+        var roiVal = (net / margin) * 100;
+
+        var pnlEl = $("pnl");
+        var rounded = Math.abs(net) < 0.005 ? 0 : net;
+        pnlEl.textContent = fmtSignedMoney(rounded);
+        pnlEl.className = "pnl " + (rounded > 0 ? "pos" : rounded < 0 ? "neg" : "");
+
+        var roiEl = $("roi");
+        roiEl.textContent = "ROI " + fmtPct(roiVal);
+        roiEl.className = "chip-roi " + (rounded > 0 ? "pos" : rounded < 0 ? "neg" : "");
+
+        $("pnlSub").textContent =
+          (dir === "long" ? "Long" : "Short") + " " + fmtLev(lev) +
+          " · harga " + (movePct >= 0 ? "naik " : "turun ") + nf(Math.abs(movePct), 2, 2) + "%";
+
+        // Hasil mengikuti harga exit saat yang diedit adalah harga exit.
+        if (from === "exit" || from === null) {
+          $("hasil").value = roundMoneyInput(net);
+        }
+
+        $("statFee").textContent = fmtMoney(fees);
+        $("statFeeSub").textContent = "entry + exit";
+        $("statMove").textContent = fmtPct(movePct);
+        $("statMoveSub").textContent = liquidated ? "posisi terlikuidasi" : "dari entry ke exit";
+
+        var warn = $("liqWarn");
+        if (liquidated) {
+          warn.textContent = mode === "cross"
+            ? "Harga exit sudah melewati estimasi likuidasi cross (" + fmtPrice(liq) +
+              "). Dengan mode cross, seluruh saldo dompet (" + fmtMoney(collateral) + ") berisiko habis."
+            : "Harga exit sudah melewati estimasi likuidasi (" + fmtPrice(liq) +
+              "). Pada margin terisolasi, posisi diperkirakan terlikuidasi dan margin hangus.";
+          warn.classList.add("show");
+        } else {
+          warn.classList.remove("show");
+        }
+
+        renderTarget(entry, lev, dir);
+        renderScenario(entry, liq, qty, margin, feeRate, dir, coin, exit, collateral);
+
+        snapshot = {
+          coin: coin,
+          dir: dir,
+          mode: mode,
+          lev: lev,
+          margin: margin,
+          wallet: (mode === "cross" && walletValid) ? wallet : null,
+          capLoss: isFinite(collateral) ? collateral : margin,
+          entry: entry,
+          exit: exit,
+          movePct: movePct,
+          qty: qty,
+          notional: notional,
+          fees: fees,
+          net: net,
+          roi: roiVal,
+          liq: hasLiq ? liq : null,
+          liquidated: liquidated
+        };
+      }
+
+      /* ---------- Target price for desired ROI ---------- */
+      function renderTarget(entry, lev, dir) {
+        if (!isFinite(entry) || entry <= 0 || !isFinite(lev) || lev <= 0) {
+          $("targetPrice").textContent = "—";
+          $("targetMove").textContent = "—";
+          return;
+        }
+        var r = state.roi;
+        var needMove = r / 100 / lev; // fraksi harga
+        var price = dir === "long" ? entry * (1 + needMove) : entry * (1 - needMove);
+
+        if (price <= 0) {
+          $("targetPrice").textContent = "Tidak mungkin";
+          $("targetMove").textContent = "Target ROI " + r + "% melebihi daya leverage " + fmtLev(lev);
+          return;
+        }
+        $("targetPrice").textContent = fmtPrice(price);
+        $("targetMove").textContent = "Butuh pergerakan harga " + fmtPct(needMove * 100) + " (sebelum fee)";
+      }
+
+      /* ---------- Hasil <-> harga exit ---------- */
+      var HASIL_HINT_DEFAULT = "Ketik hasil di sini → harga exit menyesuaikan. Ubah harga exit → hasil ikut menyesuaikan.";
+
+      function setHasilHint(msg) {
+        var el = $("hasilHint");
+        if (!el) return;
+        el.textContent = msg || HASIL_HINT_DEFAULT;
+        el.classList.toggle("bad", !!msg);
+      }
+
+      // Harga exit yang dibutuhkan agar PnL bersih = target (termasuk fee).
+      function exitForTarget(target, entry, qty, feeRate, entryFee, dir) {
+        if (!(qty > 0) || !isFinite(target)) return NaN;
+        return dir === "long"
+          ? (target + qty * entry + entryFee) / (qty * (1 - feeRate))
+          : (qty * entry - entryFee - target) / (qty * (1 + feeRate));
+      }
+
+      function roundForInput(n) {
+        var a = Math.abs(n);
+        var dec = a >= 1000 ? 2 : a >= 1 ? 4 : a >= 0.01 ? 6 : 8;
+        var s = n.toFixed(dec);
+        if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, "");
+        return s;
+      }
+
+      function roundMoneyInput(n) {
+        var a = Math.abs(n);
+        var dec = a >= 1 ? 2 : a >= 0.01 ? 4 : 8;
+        var s = n.toFixed(dec);
+        if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, "");
+        return s === "-0" ? "0" : s;
+      }
+
+      /* ---------- Scenario table ---------- */
+      function renderScenario(entry, liq, qty, margin, feeRate, dir, coin, exit, capLoss) {
+        var moves = [-50, -25, -10, -5, -2, -1, 0, 1, 2, 5, 10, 25, 50, 100];
+        var entryFee = qty * entry * feeRate;
+        var cap = capLoss > 0 ? capLoss : margin;
+        var html = "";
+
+        moves.forEach(function (m) {
+          var price = entry * (1 + m / 100);
+          if (price <= 0) return;
+
+          var crossed = liq > 0 && (dir === "long" ? price <= liq : price >= liq);
+          var gross = (dir === "long" ? price - entry : entry - price) * qty;
+          var exitFee = qty * price * feeRate;
+          var net = crossed ? -cap : gross - entryFee - exitFee;
+          var roiVal = (net / margin) * 100;
+
+          var liqTag = crossed ? '<span class="tag-liq">liq</span>' : "";
+          var cls = Math.abs(m) < 0.0001 ? "entry-row" : "";
+          var pnlCls = net > 0 ? "pos-text" : net < 0 ? "neg-text" : "";
+
+          html += '<tr class="' + cls + '">' +
+            "<td>" + (m > 0 ? "+" : "") + m + "%</td>" +
+            "<td>" + fmtPrice(price) + liqTag + "</td>" +
+            '<td class="' + pnlCls + '">' + fmtSignedMoney(net) + "</td>" +
+            '<td class="' + pnlCls + '">' + fmtPct(roiVal) + "</td>" +
+            "</tr>";
+        });
+
+        $("scenarioBody").innerHTML = html;
+      }
+
+      /* ---------- Copy ---------- */
+      function copySummary() {
+        if (!snapshot) {
+          toast("Lengkapi parameter posisi dulu");
+          return;
+        }
+        var s = snapshot;
+        var lines = [
+          "Futures Position — " + (s.coin || "") + "USDT",
+          "Mode: " + (s.mode === "cross" ? "Cross" + (s.wallet ? " (saldo " + fmtMoney(s.wallet) + ")" : "") : "Isolated"),
+          "Arah: " + (s.dir === "long" ? "LONG" : "SHORT") + " " + fmtLev(s.lev),
+          "Margin: " + fmtMoney(s.margin),
+          "Harga Entry: " + fmtPrice(s.entry),
+          "Harga Exit: " + fmtPrice(s.exit) + " (" + fmtPct(s.movePct) + ")",
+          "Ukuran Posisi: " + nf(s.qty, 0, 6) + (s.coin ? " " + s.coin : "") + " (" + fmtMoney(s.notional) + ")",
+          "Total Fee (est): " + fmtMoney(s.fees),
+          "PnL Bersih: " + fmtSignedMoney(s.net) + " (ROI " + fmtPct(s.roi) + ")",
+          "Harga Likuidasi (est): " + (s.liq ? fmtPrice(s.liq) : "Tidak ada")
+        ];
+        if (s.liquidated) lines.push("Catatan: harga exit melewati estimasi likuidasi.");
+
+        var text = lines.join("\n");
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            toast("Ringkasan tersalin");
+          }).catch(function () { fallbackCopy(text); });
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); toast("Ringkasan tersalin"); }
+        catch (e) { toast("Gagal menyalin"); }
+        document.body.removeChild(ta);
+      }
+
+      /* ---------- Events ---------- */
+      function bind() {
+        ["coin", "margin", "wallet", "entry", "fee", "mmr", "levNum"].forEach(function (id) {
+          $(id).addEventListener("input", function () {
+            if (id === "levNum") updateRange();
+            calc();
+            persist();
+          });
+        });
+
+        $("exit").addEventListener("input", function () {
+          lastEdited = "exit";
+          calc();
+          persist();
+        });
+
+        $("hasil").addEventListener("input", function () {
+          lastEdited = "hasil";
+          calc();
+          persist();
+        });
+
+        $("levNum").addEventListener("blur", function () {
+          var v = parseNum($("levNum").value);
+          if (!isFinite(v)) v = Number($("levRange").value) || 1;
+          v = clamp(v, 1, MAX_LEV);
+          $("levNum").value = String(Math.round(v * 100) / 100);
+          updateRange();
+          calc();
+          persist();
+        });
+
+        $("levRange").addEventListener("input", function () {
+          $("levNum").value = $("levRange").value;
+          updateRange();
+          calc();
+          persist();
+        });
+
+        $("dirSeg").addEventListener("click", function (e) {
+          var btn = e.target.closest(".seg-btn");
+          if (!btn) return;
+          state.dir = btn.getAttribute("data-dir") === "short" ? "short" : "long";
+          syncDirButtons();
+          calc();
+          persist();
+        });
+
+        $("modeSeg").addEventListener("click", function (e) {
+          var btn = e.target.closest(".seg-btn");
+          if (!btn) return;
+          state.mode = btn.getAttribute("data-mode") === "cross" ? "cross" : "isolated";
+          syncModeButtons();
+          calc();
+          persist();
+        });
+
+        $("roiChips").addEventListener("click", function (e) {
+          var btn = e.target.closest(".chip");
+          if (!btn) return;
+          state.roi = Number(btn.getAttribute("data-roi")) || 25;
+          syncRoiChips();
+          calc();
+          persist();
+        });
+
+        $("resetBtn").addEventListener("click", function () {
+          $("coin").value = DEFAULTS.coin;
+          $("margin").value = DEFAULTS.margin;
+          $("wallet").value = DEFAULTS.wallet;
+          $("levNum").value = DEFAULTS.lev;
+          $("entry").value = DEFAULTS.entry;
+          $("exit").value = DEFAULTS.exit;
+          $("fee").value = DEFAULTS.fee;
+          $("mmr").value = DEFAULTS.mmr;
+          $("hasil").value = DEFAULTS.hasil;
+          state.dir = DEFAULTS.dir;
+          state.mode = DEFAULTS.mode;
+          state.roi = DEFAULTS.roi;
+          lastEdited = null;
+          syncDirButtons();
+          syncModeButtons();
+          syncRoiChips();
+          setHasilHint("");
+          updateRange();
+          calc();
+          persist();
+          toast("Parameter direset");
+        });
+
+        $("copyBtn").addEventListener("click", copySummary);
+
+        document.addEventListener("keydown", function (e) {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c" &&
+              document.activeElement && document.activeElement.tagName !== "INPUT" &&
+              document.activeElement.tagName !== "TEXTAREA") {
+            // biarkan default copy teks; tidak menimpa
+          }
+        });
+      }
+
+        var backBtn = root.querySelector('[data-calc-close]');
+      if (backBtn) backBtn.addEventListener("click", function () { if (window.closePnlCalc) window.closePnlCalc(); });
+
+      /* ---------- Init ---------- */
+      load();
+      syncDirButtons();
+      syncModeButtons();
+      syncRoiChips();
+      updateRange();
+      bind();
+      calc();
+    }
     if (formEl) {
         const head = document.createElement('div');
         head.className = 'sheet-head';
