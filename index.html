@@ -641,6 +641,13 @@
             }
             #rekapCard, #riwayatCard { flex: 1; }
 
+            /* HP: baris yang jauh di luar layar dilewati render-nya. Tanpa ini
+               geser Rekap <-> Riwayat patah-patah karena ratusan baris ikut
+               digambar tiap frame. contain-intrinsic-size = tinggi isi baris
+               (sudah dikurangi padding + border) supaya tinggi pager tetap akurat. */
+            .row-card { content-visibility: auto; contain-intrinsic-size: auto 36px; }
+            .day-row-bar { content-visibility: auto; contain-intrinsic-size: auto 32px; }
+
             /* halaman utama: nol jarak kiri-kanan */
             main.relative { padding-left: 0 !important; padding-right: 0 !important; padding-top: 4px !important; }
             main.relative > div { gap: 6px; }
@@ -3956,7 +3963,7 @@
 
         // Geser pager lewat klik tab: dibikin sendiri (bukan scrollTo smooth bawaan browser
         // yang lambat & nggak bisa diatur) supaya perpindahan cepat dan terasa gesit.
-        const TAB_SLIDE_MS = 190;
+        const TAB_SLIDE_MS = 240;
         function animatePagerTo(pager, left, ms) {
             cancelAnimationFrame(pager._tabRaf);
             const from = pager.scrollLeft, dist = left - from;
@@ -3966,7 +3973,7 @@
             const t0 = performance.now();
             const step = (t) => {
                 const k = Math.min(1, (t - t0) / ms);
-                pager.scrollLeft = from + dist * (1 - Math.pow(1 - k, 3));   // easeOutCubic
+                pager.scrollLeft = from + dist * (1 - Math.pow(1 - k, 4));   // easeOutQuart: cepat lalu halus
                 if (k < 1) pager._tabRaf = requestAnimationFrame(step);
                 else pager.style.scrollSnapType = '';
             };
@@ -8399,9 +8406,13 @@
         const leadRows = leadIdsUntukStats(r).sort((a, b) => (r.leads[b] || 0) - (r.leads[a] || 0)).map(id => {
             const v = r.leads[id] || 0, nm = escHtml(leadInfo(id).nama);
             return `<div class="stat-lead-row flex items-center gap-2 bg-[var(--surface-2)] rounded-xl p-2" data-lihat-lead="${escHtml(id)}" role="button" tabindex="0" title="Lihat riwayat ${nm}">
-                ${leadAvatarHtml(id, 20)}
-                <div class="min-w-0 flex-1"><div class="text-[10px] text-[var(--text-dim)] truncate">${nm}</div><div class="text-[9px] text-[var(--text-faint)]">${counts[id] || 0} trade</div></div>
-                <div class="num text-[11px] font-bold ${v >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${f2(v)}</div>
+                ${leadAvatarHtml(id, 32)}
+                <div class="min-w-0 flex-1 text-[13px] font-semibold text-[var(--text)] truncate" title="${nm}">${nm}</div>
+                <div class="shrink-0 w-[54px] text-center text-[10px] text-[var(--text-faint)] leading-tight">${counts[id] || 0} trade</div>
+                <div class="shrink-0 text-right">
+                    <div class="num text-xs font-bold ${v >= 0 ? 'text-emerald-400' : 'text-rose-400'} whitespace-nowrap">${f2(v)}</div>
+                    <div class="num text-[9px] text-[var(--text-dim)] font-medium whitespace-nowrap mt-0.5">${formatRupiah(v * currentKursIdr)}</div>
+                </div>
             </div>`;
         }).join('');
         const daily = {}; arr.forEach(t => { const k = String(t.closed || ''); if (k) daily[k] = (daily[k] || 0) + _p(t); });
