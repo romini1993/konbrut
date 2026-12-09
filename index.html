@@ -3999,7 +3999,9 @@
 
         // Geser pager lewat klik tab: dibikin sendiri (bukan scrollTo smooth bawaan browser
         // yang lambat & nggak bisa diatur) supaya perpindahan cepat dan terasa gesit.
-        const TAB_SLIDE_MS = 240;
+        // 300ms + easeOutCubic: gerakannya kelihatan jelas di HP 120Hz (kalau terlalu
+        // cepat, bagian awal animasi menghabiskan hampir semua jarak).
+        const TAB_SLIDE_MS = 300;
         function animatePagerTo(pager, left, ms, done) {
             cancelAnimationFrame(pager._tabRaf);
             const from = pager.scrollLeft, dist = left - from;
@@ -4009,7 +4011,7 @@
             const t0 = performance.now();
             const step = (t) => {
                 const k = Math.min(1, (t - t0) / ms);
-                pager.scrollLeft = from + dist * (1 - Math.pow(1 - k, 4));   // easeOutQuart: cepat lalu halus
+                pager.scrollLeft = from + dist * (1 - Math.pow(1 - k, 3));   // easeOutCubic: cepat lalu halus
                 if (k < 1) pager._tabRaf = requestAnimationFrame(step);
                 else { pager.style.scrollSnapType = ''; if (done) done(); }
             };
