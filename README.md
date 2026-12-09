@@ -4,7 +4,7 @@ PATCH: DATA PER LEAD (trader yang diikuti)
 File hasil patch ada di folder ini:
 - code.gs       -> ganti isi Code.gs di Apps Script
 - index.html    -> ganti index.html di repo GitHub
-- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v46-animasi-tab-pas)
+- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v47-impor-kalkulator-statistik)
 - manifest.json   -> ganti manifest.json di repo GitHub (nama/short_name + icon lokal 192/512).
 - icon-64.png     -> favicon tab browser (64x64).
 - icon-180.png    -> apple-touch-icon untuk home screen iOS.
@@ -34,7 +34,7 @@ Langkah pasang
 3. Apps Script -> Terapkan -> Kelola deployment -> pensil -> Versi: Versi baru -> Terapkan.
    Link /exec tidak berubah, jadi Database.js tidak perlu diedit.
 4. Push index.html dan sw.js ke GitHub (repo romini1993/konbrut).
-5. Buka aplikasi. Service worker v46 akan membuang cache lama otomatis.
+5. Buka aplikasi. Service worker v47 akan membuang cache lama otomatis.
 
 PENTING untuk fitur ambil dari link
 -----------------------------------
@@ -179,7 +179,8 @@ Yang berubah di aplikasi
   sorotan" utuh di kiri bawah.
 - v43: tombol "+" kembali membuka lembar "Tambah trade" seperti sebelumnya (bukan menu
   tambahan di luar). Di dalam lembar itu, di paling atas — di atas "Lead yang diikuti" —
-  ada tombol "Impor massal". Di desktop tombol itu tampil di atas form Beranda.
+  ada tombol "Impor massal". Di desktop tombol itu tampil di atas form Beranda
+  (sejak v47 dipindah ke halaman Statistik).
 - v44: Kalkulator Futures PnL jadi bagian app. Di lembar "Tambah trade", tepat di bawah
   "Impor massal", ada tombol "Kalkulator PnL". Membuka kalkulator layar penuh (margin,
   leverage, arah/mode, entry/exit, PnL, ROI, likuidasi, target ROI, skenario). Isian
@@ -193,6 +194,9 @@ Yang berubah di aplikasi
 - v46: animasi pindah tab disetel ulang: 300ms dengan ease-out lebih rata (di HP 120Hz
   240ms terasa terlalu cepat), dan cache version dinaikkan supaya HP yang masih memakai
   v45 lama langsung mengambil file baru.
+- v47: di desktop, "Impor massal" dan "Kalkulator PnL" hanya ada di halaman Statistik
+  (kalkulator tepat di bawah Impor massal), tidak lagi di form Beranda. Di HP tetap di
+  lembar "Tambah trade" lewat tombol +.
 - v32: data lama dengan kolom O = "utama"/kosong/"abuSaad12-Closed" kini dibaca sebagai
   "Utama"/"abuSaad12 Closed". Id lain tetap case-sensitive. Perlu deploy code.gs baru.
 - Diagnosa/perbaikan Sheet: jalankan `adminCekLead()` atau `adminPerbaikiLead()` dari editor Apps Script.
@@ -252,7 +256,7 @@ Ganti ikon aplikasi
    icon-64.png untuk favicon tab, icon-180.png untuk apple-touch-icon iOS.
 3. manifest.json memakai icon-192.png ("any") dan icon-512.png ("any maskable").
    Jangan pakai URL CDN /128/ lalu diklaim 512x512 — hasilnya buram dan bisa gagal install.
-4. Push juga sw.js (v46-animasi-tab-pas) supaya cache lama dibuang.
+4. Push juga sw.js (v47-impor-kalkulator-statistik) supaya cache lama dibuang.
 5. Nama di bawah icon diatur lewat "short_name"; warna status bar lewat "theme_color".
 
 Pintasan Profil (Binance & Sheet)

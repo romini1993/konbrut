@@ -1154,6 +1154,15 @@
     }
     #formImportBtn svg, #formCalcBtn svg { color: var(--accent-bright); }
     #formImportBtn:active, #formCalcBtn:active { transform: scale(.99); }
+    /* Desktop: "Impor massal" & "Kalkulator PnL" HANYA ada di halaman Statistik,
+       tepat di bawah tombol Impor massal header (bukan di form Beranda).
+       Di HP keduanya tetap di lembar Tambah trade lewat tombol +. */
+    #statsImportHeader #calcHeaderBtn { display: none; margin-top: 8px; }
+    @media (min-width: 768px) {
+        #formImportBtn, #formCalcBtn { display: none !important; }
+        #formCalcBtn + .field { margin-top: 0 !important; }
+        #statsImportHeader #calcHeaderBtn { display: flex; }
+    }
     #statsSideCard { display: none !important; }                  /* di luar Statistik tetap tersembunyi */
     body[data-view="stats"] #statsSideCard { display: block !important; }
 
@@ -2353,6 +2362,11 @@
                     <button type="button" id="importHeaderBtn" aria-label="Buka impor massal">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="m8 10 4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
                         <span>Impor massal</span>
+                    </button>
+                    <!-- Desktop: kalkulator tepat di bawah Impor massal (HP tetap lewat lembar +) -->
+                    <button type="button" id="calcHeaderBtn" aria-label="Buka kalkulator PnL">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7"/><path d="M9 11.5h.01"/><path d="M12 11.5h.01"/><path d="M15 11.5h.01"/><path d="M9 15h.01"/><path d="M12 15h.01"/><path d="M15 15h.01"/><path d="M9 18.5h.01"/><path d="M12 18.5h.01"/><path d="M15 18.5h.01"/></svg>
+                        <span>Kalkulator PnL</span>
                     </button>
                 </div>
                 <div id="statsToolbar" class="porto-card rounded-2xl">
@@ -8910,6 +8924,9 @@
     window.closePnlCalc = closeCalc;
     const formCalcBtn = $('formCalcBtn');
     if (formCalcBtn) formCalcBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openCalc(); });
+    // Desktop: kalkulator di halaman Statistik, di bawah tombol Impor massal.
+    const calcHeaderBtn = $('calcHeaderBtn');
+    if (calcHeaderBtn) calcHeaderBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openCalc(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && calcPageEl && !calcPageEl.hidden) closeCalc(); }, true);
 
     function initPnlCalc(root) {
