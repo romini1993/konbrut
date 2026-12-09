@@ -187,8 +187,9 @@ Yang berubah di aplikasi
 - v45: perpindahan tab Rekap Harian <-> Riwayat Trade di Beranda HP dibikin mulus. Baris
   daftar yang jauh di luar layar dilewati render-nya, jadi geser kiri-kanan tidak
   patah-patah walau riwayatnya ratusan trade; pindah lewat ketukan tab dianimasikan
-  240ms. Baris lead di Statistik juga dirapikan: avatar lebih besar, nama satu baris,
-  jumlah trade di tengah, dan Rupiah di bawah nominal USDT.
+  sama halusnya (240ms, ease-out) dan warna teks tab ikut bergerak dari abu ke putih
+  mengikuti posisi geseran. Baris lead di Statistik juga dirapikan: avatar lebih besar,
+  nama satu baris, jumlah trade pas di tengah, dan Rupiah di bawah nominal USDT.
 - v32: data lama dengan kolom O = "utama"/kosong/"abuSaad12-Closed" kini dibaca sebagai
   "Utama"/"abuSaad12 Closed". Id lain tetap case-sensitive. Perlu deploy code.gs baru.
 - Diagnosa/perbaikan Sheet: jalankan `adminCekLead()` atau `adminPerbaikiLead()` dari editor Apps Script.

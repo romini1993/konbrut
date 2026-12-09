@@ -3921,22 +3921,57 @@
         const isMobileTabs = () => window.matchMedia('(max-width: 767px)').matches;
         let tabScrollLock = false;   // true selama pager lagi di-scroll lewat klik tab
         let tabLockTimer = null;
+        let swipeTarget = null;      // tab tujuan selama geser; warna & tinggi baru distel setelah berhenti
 
-        // Sinkron state tab: activeTab, class hidden (desktop), warna tombol
-        function syncTabState(tab) {
+        // Sinkron state tab: activeTab, class hidden (desktop), warna tombol.
+        // deferFit=true -> tinggi pager jangan diubah dulu (dipakai saat animasi/geser),
+        // supaya tidak ada reflow besar di tengah gerakan.
+        function syncTabState(tab, deferFit) {
             activeTab = tab;
             const rekapCard = document.getElementById('rekapCardWrap');
             const riwayatCard = document.getElementById('riwayatCardWrap');
             const btnRekap = document.getElementById('tabBtnRekap');
             const btnRiwayat = document.getElementById('tabBtnRiwayat');
             const isRekap = tab === 'rekap';
-            rekapCard.classList.toggle('hidden', !isRekap);
-            riwayatCard.classList.toggle('hidden', isRekap);
-            btnRekap.classList.toggle('text-[#ffffff]', isRekap);
-            btnRekap.classList.toggle('text-slate-400', !isRekap);
-            btnRiwayat.classList.toggle('text-[#ffffff]', !isRekap);
-            btnRiwayat.classList.toggle('text-slate-400', isRekap);
-            if (typeof fitPagerHeight === 'function') fitPagerHeight();
+            // Di HP kedua halaman selalu tampil berdampingan (CSS memaksa display:flex),
+            // jadi class "hidden" tidak ada gunanya di sana. Mengubahnya tetap memicu
+            // hitung ulang ratusan baris (50-60ms!) yang bikin geser/tap tersendat.
+            // Jadi class ini hanya dipakai di desktop.
+            if (!isMobileTabs()) {
+                rekapCard.classList.toggle('hidden', !isRekap);
+                riwayatCard.classList.toggle('hidden', isRekap);
+                clearTabLabelPaint();
+                btnRekap.classList.toggle('text-[#ffffff]', isRekap);
+                btnRekap.classList.toggle('text-slate-400', !isRekap);
+                btnRiwayat.classList.toggle('text-[#ffffff]', !isRekap);
+                btnRiwayat.classList.toggle('text-slate-400', isRekap);
+            }
+            if (!deferFit && typeof fitPagerHeight === 'function') fitPagerHeight();
+        }
+
+        // Warna label tab mengikuti posisi geser (abu -> putih), bukan lompat di
+        // tengah. Jadi pindah tab terasa menyatu, baik lewat geser maupun ketukan.
+        const TAB_LABEL_OFF = [148, 163, 184];   // slate-400
+        const TAB_LABEL_ON = [255, 255, 255];
+        function paintTabLabels(p) {
+            const a = document.getElementById('tabBtnRekap');
+            const b = document.getElementById('tabBtnRiwayat');
+            if (!a || !b || !isMobileTabs()) return;
+            const k = Math.max(0, Math.min(1, p));
+            const mix = (q) => {
+                const r = Math.round(TAB_LABEL_OFF[0] + (TAB_LABEL_ON[0] - TAB_LABEL_OFF[0]) * q);
+                const g = Math.round(TAB_LABEL_OFF[1] + (TAB_LABEL_ON[1] - TAB_LABEL_OFF[1]) * q);
+                const bl = Math.round(TAB_LABEL_OFF[2] + (TAB_LABEL_ON[2] - TAB_LABEL_OFF[2]) * q);
+                return `rgb(${r}, ${g}, ${bl})`;
+            };
+            a.style.color = mix(1 - k);
+            b.style.color = mix(k);
+        }
+        function clearTabLabelPaint() {
+            const a = document.getElementById('tabBtnRekap');
+            const b = document.getElementById('tabBtnRiwayat');
+            if (a) a.style.color = '';
+            if (b) b.style.color = '';
         }
 
         // Indikator emas ngikutin posisi geser pager secara real-time
@@ -3949,6 +3984,7 @@
             if (!pager || !indicator || !wrapper || !btnA || !btnB) return 0;
             const w = pager.clientWidth || 1;
             const p = Math.max(0, Math.min(1, pager.scrollLeft / w));
+            paintTabLabels(p);
             const wr = wrapper.getBoundingClientRect();
             const a = btnA.getBoundingClientRect();
             const b = btnB.getBoundingClientRect();
@@ -3964,29 +4000,34 @@
         // Geser pager lewat klik tab: dibikin sendiri (bukan scrollTo smooth bawaan browser
         // yang lambat & nggak bisa diatur) supaya perpindahan cepat dan terasa gesit.
         const TAB_SLIDE_MS = 240;
-        function animatePagerTo(pager, left, ms) {
+        function animatePagerTo(pager, left, ms, done) {
             cancelAnimationFrame(pager._tabRaf);
             const from = pager.scrollLeft, dist = left - from;
             const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (!dist || reduced) { pager.scrollLeft = left; return; }
+            if (!dist || reduced) { pager.scrollLeft = left; if (done) done(); return; }
             pager.style.scrollSnapType = 'none';      // snap dimatikan selama animasi, biar nggak berebut
             const t0 = performance.now();
             const step = (t) => {
                 const k = Math.min(1, (t - t0) / ms);
                 pager.scrollLeft = from + dist * (1 - Math.pow(1 - k, 4));   // easeOutQuart: cepat lalu halus
                 if (k < 1) pager._tabRaf = requestAnimationFrame(step);
-                else pager.style.scrollSnapType = '';
+                else { pager.style.scrollSnapType = ''; if (done) done(); }
             };
             pager._tabRaf = requestAnimationFrame(step);
         }
 
         function switchTab(tab, instant) {
-            syncTabState(tab);
+            const mobile = isMobileTabs();
+            const pager = mobile ? document.getElementById('tabPager') : null;
+            // Saat geser/animasi, tinggi pager ditunda sampai gerakan selesai supaya
+            // tidak ada reflow besar di tengah animasi (penyebab terasa "kasar").
+            if (mobile && !instant) syncTabState(tab, true);
+            else syncTabState(tab);
+            swipeTarget = tab;
             const btn = document.getElementById(tab === 'rekap' ? 'tabBtnRekap' : 'tabBtnRiwayat');
             const wrap = document.getElementById(tab === 'rekap' ? 'rekapCardWrap' : 'riwayatCardWrap');
 
-            if (isMobileTabs()) {
-                const pager = document.getElementById('tabPager');
+            if (mobile) {
                 const left = (tab === 'rekap' ? 0 : 1) * pager.clientWidth;
                 if (instant) {
                     pager.style.scrollSnapType = 'none';
@@ -4000,7 +4041,12 @@
                     tabScrollLock = true;
                     clearTimeout(tabLockTimer);
                     tabLockTimer = setTimeout(() => { tabScrollLock = false; }, 450);
-                    animatePagerTo(pager, left, TAB_SLIDE_MS);
+                    animatePagerTo(pager, left, TAB_SLIDE_MS, () => {
+                        tabScrollLock = false;
+                        clearTimeout(tabLockTimer);
+                        paintTabLabels(tab === 'rekap' ? 0 : 1);
+                        try { if (typeof fitPagerHeight === 'function') fitPagerHeight(); } catch (e) {}
+                    });
                 }
             } else {
                 document.getElementById('tabIndicator').style.transition = '';
@@ -4029,7 +4075,9 @@
                         const p = updateIndicatorFromScroll();
                         if (!tabScrollLock) {
                             const tab = p >= 0.5 ? 'riwayat' : 'rekap';
-                            if (tab !== activeTab) syncTabState(tab);
+                            // deferFit: tinggi pager baru diset setelah geseran berhenti,
+                            // supaya tidak ada reflow besar di tengah gerakan.
+                            if (tab !== activeTab) syncTabState(tab, true);
                         }
                     });
                 }
@@ -4037,6 +4085,8 @@
                 settleTimer = setTimeout(() => {
                     tabScrollLock = false;
                     indicator.style.transition = '';
+                    paintTabLabels(activeTab === 'rekap' ? 0 : 1);
+                    try { if (typeof fitPagerHeight === 'function') fitPagerHeight(); } catch (e) {}
                 }, 150);
             }, { passive: true });
         }
@@ -8408,8 +8458,8 @@
             return `<div class="stat-lead-row flex items-center gap-2 bg-[var(--surface-2)] rounded-xl p-2" data-lihat-lead="${escHtml(id)}" role="button" tabindex="0" title="Lihat riwayat ${nm}">
                 ${leadAvatarHtml(id, 32)}
                 <div class="min-w-0 flex-1 text-[13px] font-semibold text-[var(--text)] truncate" title="${nm}">${nm}</div>
-                <div class="shrink-0 w-[54px] text-center text-[10px] text-[var(--text-faint)] leading-tight">${counts[id] || 0} trade</div>
-                <div class="shrink-0 text-right">
+                <div class="shrink-0 px-1 text-center text-[10px] text-[var(--text-faint)] leading-tight whitespace-nowrap">${counts[id] || 0} trade</div>
+                <div class="min-w-0 flex-1 text-right">
                     <div class="num text-xs font-bold ${v >= 0 ? 'text-emerald-400' : 'text-rose-400'} whitespace-nowrap">${f2(v)}</div>
                     <div class="num text-[9px] text-[var(--text-dim)] font-medium whitespace-nowrap mt-0.5">${formatRupiah(v * currentKursIdr)}</div>
                 </div>
