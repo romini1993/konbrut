@@ -1117,7 +1117,6 @@
     #fltLeadPop { width: min(300px, calc(100vw - 32px)) !important; max-height: 280px !important; }
     /* Modal filter Riwayat: popup di dalamnya jadi blok statis (tidak terpotong) seperti modal Impor */
     #riwayatFilterModal #fltLeadPop { position: static !important; width: 100% !important; max-height: 220px !important; margin-top: 8px; }
-    #riwayatFilterModal #fltDatePop { position: static !important; width: 100% !important; margin-top: 8px; }
     #riwayatFilterModal #fltBar { position: static; }
     #riwayatFilterModal #fltLeadBtn { max-width: none !important; }
     #riwayatFilterModal #fltSort { margin-left: auto; }
@@ -2472,13 +2471,21 @@
                     <!-- Dua versi Riwayat: grup per hari yang bisa dibuka, atau daftar penuh. Sinkron dengan modal filter. -->
                     <div id="histViewBar" class="flex items-center gap-2 min-w-0">
                         <span class="text-[10px] text-[var(--text-faint)] shrink-0">Tampilan</span>
-                        <div class="hist-view-switch ml-auto">
+                        <div class="hist-view-switch">
                             <button type="button" data-hist-view="day">Per hari</button>
                             <button type="button" data-hist-view="flat">Daftar penuh</button>
                         </div>
+                        <button type="button" id="fltDateBtn" class="porto-input rounded-lg text-[13px] shrink-0 leading-none ml-auto" style="height:30px;width:32px" aria-label="Filter tanggal">&#128197;</button>
                     </div>
-                    <!-- Filter Riwayat dipindah ke modal header (#riwayatFilterModal) supaya
-                         popup tidak terpotong #tabPager di HP dan daftar kosong tidak menghitam. -->
+                    <div id="fltDatePop" class="hidden mt-2 porto-card rounded-xl shadow-lg" style="width:100%; padding:10px 8px 8px; z-index:40">
+                        <div class="rk-head"><span>Pilih rentang tanggal</span><button type="button" class="rk-x" aria-label="Tutup kalender filter">&times;</button></div>
+                        <input id="fltCal" type="text" tabindex="-1" aria-hidden="true">
+                        <div class="rk-foot"><div class="rk-foot-l"><span id="fltDateLabel">Semua tanggal</span></div><button type="button" id="fltDateClear">Hapus tanggal</button></div>
+                        <input id="fltFrom" type="hidden">
+                        <input id="fltTo" type="hidden">
+                    </div>
+                    <!-- Tombol kalender ada di ujung kanan bar Tampilan; popup-nya muncul
+                         tepat di bawah bar tersebut. Filter lengkap tetap di #riwayatFilterModal. -->
                     <div id="loading" class="text-center text-xs text-[var(--text-faint)] py-6" style="display:none;">Memuat data...</div>
                     <div id="tradeList" class="space-y-1.5 overflow-y-auto pr-1 custom-scroll lg:flex-1 lg:min-h-0"></div>
                     <button type="button" class="see-all" data-go="riwayat"><span>Lihat semua riwayat trade</span><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5,3 9,7 5,11"/></svg></button>
@@ -7236,7 +7243,7 @@
                     <input id="fltQ" type="text" placeholder="Cari pair..." autocomplete="off" class="porto-input rounded-lg px-2 text-[11px] flex-1 min-w-[120px]" style="height:34px">
                     <select id="fltSide" class="porto-input rounded-lg px-1 text-[11px]" style="height:34px;width:64px"><option value="">Side</option><option value="Buy">Buy</option><option value="Sell">Sell</option></select>
                     <select id="fltRes" class="porto-input rounded-lg px-1 text-[11px]" style="height:34px;width:70px"><option value="">Hasil</option><option value="profit">Profit</option><option value="loss">Loss</option></select>
-                    <button type="button" id="fltDateBtn" class="porto-input rounded-lg text-[13px] shrink-0 leading-none" style="height:34px;width:36px" aria-label="Filter tanggal">&#128197;</button>
+
                     <button type="button" id="fltReset" class="hidden shrink-0 px-2 rounded-lg text-[10px] font-semibold text-amber-400 whitespace-nowrap" style="height:34px"></button>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 mt-2">
@@ -7257,13 +7264,6 @@
                 </div>
                 <div id="fltLeadPop" class="hidden mt-2 w-full max-h-56 overflow-y-auto custom-scroll porto-card rounded-xl p-1 shadow-xl"></div>
                 <div id="mvHint" class="hidden mt-2 text-[10px] leading-snug text-[var(--text-dim)]">Geser ▲ ▼ untuk menyamakan urutan trade di hari yang sama dengan Binance. Trade tidak bisa pindah ke hari lain.</div>
-                <div id="fltDatePop" class="hidden mt-2 porto-card rounded-xl shadow-lg" style="width:100%; padding:10px 8px 8px; z-index:40">
-                    <div class="rk-head"><span>Pilih rentang tanggal</span><button type="button" class="rk-x" aria-label="Tutup kalender filter">×</button></div>
-                    <input id="fltCal" type="text" tabindex="-1" aria-hidden="true">
-                    <div class="rk-foot"><div class="rk-foot-l"><span id="fltDateLabel">Semua tanggal</span></div><button type="button" id="fltDateClear">Hapus tanggal</button></div>
-                    <input id="fltFrom" type="hidden">
-                    <input id="fltTo" type="hidden">
-                </div>
             </div>
             <button type="button" id="fltModalDone" class="w-full text-center px-4 py-2.5 rounded-xl text-[13px] font-semibold" style="background:var(--accent);color:#fff">Selesai</button>
         </div>
@@ -7810,11 +7810,12 @@
             paintFltDate(); $('fltDatePop').classList.add('hidden'); syncLeadAvatars(); apply();
         };
         $('fltDateClear').onclick = clearDates;
-        $('fltDatePop').querySelector('.rk-x').onclick = () => $('fltDatePop').classList.add('hidden');
+        $('fltDatePop').querySelector('.rk-x').onclick = () => { $('fltDatePop').classList.add('hidden'); try { fitPagerHeight(); } catch (err) {} };
         $('fltDateBtn').onclick = e => {
             e.stopPropagation();
             const pop = $('fltDatePop');
             pop.classList.toggle('hidden');
+            try { fitPagerHeight(); } catch (err) {}
             if (pop.classList.contains('hidden') || fltFp) return;
             if (typeof flatpickr !== 'function') { pop.classList.add('hidden'); showToast('Kalender tidak termuat, coba muat ulang halaman', 'error'); return; }
             fltFp = flatpickr($('fltCal'), {
@@ -7829,12 +7830,13 @@
                 },
                 onChange: dates => {
                     setFltDates(dates);
-                    if (dates.length === 2) setTimeout(() => pop.classList.add('hidden'), 350);
+                    if (dates.length === 2) setTimeout(() => { pop.classList.add('hidden'); try { fitPagerHeight(); } catch (err) {} }, 350);
                 }
             });
             if (F.from) { try { fltFp.setDate([F.from, F.to || F.from], false); } catch (err) {} }
+            try { fitPagerHeight(); } catch (err) {}
         };
-        document.addEventListener('click', e => { const pop = $('fltDatePop'); if (!pop.classList.contains('hidden') && !pop.contains(e.target)) pop.classList.add('hidden'); });
+        document.addEventListener('click', e => { const pop = $('fltDatePop'); if (!pop.classList.contains('hidden') && !pop.contains(e.target)) { pop.classList.add('hidden'); try { fitPagerHeight(); } catch (err) {} } });
 
         const f2 = v => (v >= 0 ? '+' : '') + v.toFixed(2);
         const box = (label, val, cls) => `<div class="bg-[var(--surface-2)] rounded-xl p-2.5 min-w-0"><div class="text-[10px] text-slate-400">${label}</div><div class="num text-sm font-bold truncate ${cls || 'text-slate-100'}">${val}</div></div>`;
@@ -8588,7 +8590,7 @@
         return el;
     }
 
-    // Background profil: disimpan di perangkat ini. mode: 'photo' (pakai foto profil) | 'custom' (gambar sendiri) | '' (tanpa)
+    // Background profil: disimpan di perangkat ini. mode: 'photo' (pakai foto profil) | 'custom' (gambar sendiri) | 'none' (dimatikan) | '' (belum pilih)
     function fileToBg(file) {
         return new Promise((resolve, reject) => {
             const url = URL.createObjectURL(file), img = new Image();
@@ -8646,7 +8648,10 @@
         // background profil (foto profil atau gambar sendiri)
         let bgMode = '', bgImg = '', photoSrc = '';
         try { bgMode = localStorage.getItem('pfbgmode:' + pv.id) || ''; bgImg = localStorage.getItem('pfbg:' + pv.id) || ''; } catch (e) {}
-        try { photoSrc = getProfilePhoto(pv) || ''; } catch (e) {}
+        try { photoSrc = (acct ? localStorage.getItem(photoKey) : '') || getProfilePhoto(pv) || ''; } catch (e) {}
+        // Default: kalau profil punya foto dan user belum pilih mode, pakai foto sebagai background.
+        // Mode 'none' tetap dihormati, jadi tombol Mati tidak kembali aktif sendiri.
+        if (!bgMode && photoSrc) bgMode = 'photo';
         const bgSrc = bgMode === 'photo' ? photoSrc : (bgMode === 'custom' ? bgImg : '');
 
         // kepala: foto / inisial + nama
@@ -8765,14 +8770,15 @@
         // background profil
         const cb = card('Background profil');
         cb.appendChild(row('Pakai foto profil sebagai background', {
-            value: bgMode === 'photo' ? 'Aktif' : 'Mati',
+            value: bgMode === 'photo' && photoSrc ? 'Aktif' : 'Mati',
             onClick: () => {
-                if (!photoSrc && bgMode !== 'photo') { showToast('Pasang foto profil dulu lewat "Ganti foto"', 'error'); return; }
-                setBgMode(pv, bgMode === 'photo' ? '' : 'photo');
+                if (bgMode === 'photo' && photoSrc) { setBgMode(pv, 'none'); return; }
+                if (!photoSrc) { showToast('Pasang foto profil dulu lewat "Ganti foto"', 'error'); return; }
+                setBgMode(pv, 'photo');
             }
         }));
         cb.appendChild(row('Pilih background sendiri', { sub: 'Dari galeri, tersimpan di perangkat ini', onClick: () => pickBg(pv) }));
-        if (bgMode) cb.appendChild(row('Hapus background', {
+        if (bgMode === 'custom') cb.appendChild(row('Hapus background', {
             onClick: () => { try { localStorage.removeItem('pfbg:' + pv.id); } catch (e) {} setBgMode(pv, ''); }
         }));
 
