@@ -1486,13 +1486,37 @@
     #rekapRange #rkTotal.g, #rekapSum .g, #riwayatSum .g { color: var(--profit); }
     #rekapRange #rkTotal.r, #rekapSum .r, #riwayatSum .r { color: var(--loss); }
     #rekapRange .flatpickr-calendar { touch-action: pan-y; }
-    /* Riwayat: kalender filter rentang memakai pola yang sama dengan header Rekap */
+    /* Riwayat: kalender filter rentang memakai pola yang sama dengan Kalender aktivitas
+       (judul bulan + panah, sel muncul pop, geser untuk ganti bulan). */
     #fltDatePop .rk-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 6px; font-size: 12px; font-weight: 600; color: var(--text-dim); }
     #fltDatePop .rk-x { width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text-dim); font-size: 18px !important; line-height: 1; cursor: pointer; }
     #fltDatePop #fltCal { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; border: 0; padding: 0; }
-    #fltDatePop .flatpickr-calendar.inline { margin: 0 auto; box-shadow: none; background: transparent; border: 0; }
+    #fltDatePop .ft-cal-head { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 4px 4px; }
+    #fltDatePop .ft-cal-nav { width: 20px; height: 20px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim); font-size: 11px; line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    #fltDatePop .ft-cal-nav:active { opacity: .6; }
+    #fltDatePop .ft-cal-month { width: 118px; text-align: center; white-space: nowrap; font-size: 10px; font-weight: 600; color: var(--text-faint); }
+    #fltDatePop .flatpickr-months { display: none; }
+    #fltDatePop .flatpickr-calendar.inline { margin: 0 auto; box-shadow: none; background: transparent; border: 0; width: 100%; max-width: 440px; }
+    #fltDatePop .flatpickr-innerContainer,
+    #fltDatePop .flatpickr-rContainer,
+    #fltDatePop .flatpickr-days { width: 100%; max-width: 100%; }
+    #fltDatePop .dayContainer { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; width: 100%; min-width: 0; max-width: 100%; }
+    #fltDatePop .flatpickr-weekday { font-size: 9px; color: var(--text-faint); }
+    #fltDatePop .flatpickr-day { width: auto; max-width: none; flex: none; height: auto; min-height: 30px; aspect-ratio: 1.2 / 1; margin: 0; border-radius: 7px; background: var(--surface-2); border: 1px solid transparent; display: flex; align-items: center; justify-content: center; font-size: 11px; -webkit-tap-highlight-color: transparent; }
+    #fltDatePop .flatpickr-day.prevMonthDay,
+    #fltDatePop .flatpickr-day.nextMonthDay { background: transparent; opacity: .35; }
+    #fltDatePop .flatpickr-day.flatpickr-disabled { background: transparent; opacity: .18; }
     #fltDatePop .flatpickr-day.startRange, #fltDatePop .flatpickr-day.endRange, #fltDatePop .flatpickr-day.startRange:hover, #fltDatePop .flatpickr-day.endRange:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
-    #fltDatePop .flatpickr-day.inRange { background: rgba(89, 96, 229, .22); border-color: transparent; color: var(--text); box-shadow: -5px 0 0 rgba(89, 96, 229, .22), 5px 0 0 rgba(89, 96, 229, .22); }
+    #fltDatePop .flatpickr-day.inRange { background: rgba(89, 96, 229, .28); border-color: transparent; color: var(--text); box-shadow: none; }
+    #fltDatePop .flatpickr-days { touch-action: pan-y; }
+    #fltDatePop .flatpickr-days.ft-cal-pop .flatpickr-day { animation: heatPop .5s var(--g-spring) backwards; animation-delay: calc(var(--i, 0) * 7ms); }
+    #fltDatePop .flatpickr-days.ft-cal-next { animation: heatInNext .22s ease-out both; }
+    #fltDatePop .flatpickr-days.ft-cal-prev { animation: heatInPrev .22s ease-out both; }
+    @media (prefers-reduced-motion: reduce) {
+        #fltDatePop .flatpickr-days.ft-cal-pop .flatpickr-day,
+        #fltDatePop .flatpickr-days.ft-cal-next,
+        #fltDatePop .flatpickr-days.ft-cal-prev { animation: none !important; }
+    }
     #fltDatePop .flatpickr-calendar { touch-action: pan-y; }
     #fltDatePop .rk-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 2px; border-top: 1px solid var(--border-soft); margin-top: 6px; }
     #fltDatePop .rk-foot-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -2479,6 +2503,11 @@
                     </div>
                     <div id="fltDatePop" class="hidden mt-2 porto-card rounded-xl shadow-lg" style="width:100%; padding:10px 8px 8px; z-index:40">
                         <div class="rk-head"><span>Pilih rentang tanggal</span><button type="button" class="rk-x" aria-label="Tutup kalender filter">&times;</button></div>
+                        <div class="ft-cal-head">
+                            <button type="button" id="fltMonthPrev" class="ft-cal-nav" aria-label="Bulan sebelumnya">&lsaquo;</button>
+                            <span id="fltMonthLabel" class="ft-cal-month" aria-live="polite"></span>
+                            <button type="button" id="fltMonthNext" class="ft-cal-nav" aria-label="Bulan berikutnya">&rsaquo;</button>
+                        </div>
                         <input id="fltCal" type="text" tabindex="-1" aria-hidden="true">
                         <div class="rk-foot"><div class="rk-foot-l"><span id="fltDateLabel">Semua tanggal</span></div><button type="button" id="fltDateClear">Hapus tanggal</button></div>
                         <input id="fltFrom" type="hidden">
@@ -7784,6 +7813,7 @@
         // Filter tanggal Riwayat: kalender rentang inline sama seperti di header Rekap.
         // Pilih tanggal pertama (mulai) lalu tanggal kedua (sampai); F.from/F.to tetap dipakai match().
         let fltFp = null;
+        let fltPopTimer = 0;
         const fltPad = n => String(n).padStart(2, '0');
         const fltIso = d => d.getFullYear() + '-' + fltPad(d.getMonth() + 1) + '-' + fltPad(d.getDate());
         const fltDMY = s => { const p = String(s || '').split('-'); return p.length === 3 ? fltPad(+p[2]) + '/' + fltPad(+p[1]) + '/' + p[0] : ''; };
@@ -7810,13 +7840,46 @@
             paintFltDate(); $('fltDatePop').classList.add('hidden'); syncLeadAvatars(); apply();
         };
         $('fltDateClear').onclick = clearDates;
+        const FLT_MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        // Samakan model kalender Riwayat dengan Kalender aktivitas: judul bulan + panah,
+        // sel muncul berurutan (pop), dan geser kiri/kanan untuk ganti bulan.
+        function paintFltMonth(slide) {
+            if (!fltFp) return;
+            const lbl = $('fltMonthLabel');
+            if (lbl) lbl.textContent = FLT_MONTHS[fltFp.currentMonth] + ' ' + fltFp.currentYear;
+            const pop = $('fltDatePop');
+            const days = pop ? pop.querySelector('.flatpickr-days') : null;
+            if (!days) return;
+            days.querySelectorAll('.flatpickr-day').forEach((d, i) => d.style.setProperty('--i', i));
+            // Sel muncul berurutan hanya saat buka kalender / ganti bulan, bukan tiap pilih tanggal.
+            days.classList.remove('ft-cal-pop');
+            void days.offsetWidth;
+            days.classList.add('ft-cal-pop');
+            clearTimeout(fltPopTimer);
+            fltPopTimer = setTimeout(() => days.classList.remove('ft-cal-pop'), 760);
+            if (!slide) return;
+            const cls = slide > 0 ? 'ft-cal-next' : 'ft-cal-prev';
+            days.classList.remove('ft-cal-next', 'ft-cal-prev');
+            void days.offsetWidth;
+            days.classList.add(cls);
+            setTimeout(() => days.classList.remove(cls), 260);
+        }
+        function fltMonthMove(delta, slide) {
+            if (!fltFp) return;
+            try { fltFp.changeMonth(delta); } catch (err) { return; }
+            paintFltMonth(slide ? delta : 0);
+            try { fitPagerHeight(); } catch (err) {}
+        }
+        $('fltMonthPrev').onclick = () => fltMonthMove(-1, false);
+        $('fltMonthNext').onclick = () => fltMonthMove(1, false);
         $('fltDatePop').querySelector('.rk-x').onclick = () => { $('fltDatePop').classList.add('hidden'); try { fitPagerHeight(); } catch (err) {} };
         $('fltDateBtn').onclick = e => {
             e.stopPropagation();
             const pop = $('fltDatePop');
             pop.classList.toggle('hidden');
             try { fitPagerHeight(); } catch (err) {}
-            if (pop.classList.contains('hidden') || fltFp) return;
+            if (pop.classList.contains('hidden')) return;
+            if (fltFp) { paintFltMonth(0); try { fitPagerHeight(); } catch (err) {} return; }
             if (typeof flatpickr !== 'function') { pop.classList.add('hidden'); showToast('Kalender tidak termuat, coba muat ulang halaman', 'error'); return; }
             fltFp = flatpickr($('fltCal'), {
                 mode: 'range', inline: true, dateFormat: 'Y-m-d', disableMobile: true,
@@ -7834,9 +7897,22 @@
                 }
             });
             if (F.from) { try { fltFp.setDate([F.from, F.to || F.from], false); } catch (err) {} }
+            paintFltMonth(0);
             try { fitPagerHeight(); } catch (err) {}
         };
         document.addEventListener('click', e => { const pop = $('fltDatePop'); if (!pop.classList.contains('hidden') && !pop.contains(e.target)) { pop.classList.add('hidden'); try { fitPagerHeight(); } catch (err) {} } });
+        // Geser kalender: kiri = bulan berikutnya, kanan = bulan sebelumnya (sentuh di HP, tarik dengan mouse di desktop).
+        (function () {
+            const pop = $('fltDatePop');
+            if (!pop) return;
+            let sx = 0, sy = 0, on = false, mx = 0, my = 0, md = false;
+            const step = (dx, dy, min) => { if (fltFp && Math.abs(dx) >= min && Math.abs(dx) > Math.abs(dy) * 1.4) fltMonthMove(dx < 0 ? 1 : -1, true); };
+            pop.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; on = !!(e.target.closest && e.target.closest('.flatpickr-calendar')); }, { passive: true });
+            pop.addEventListener('touchend', e => { if (!on) return; on = false; const t = e.changedTouches[0]; step(t.clientX - sx, t.clientY - sy, 45); }, { passive: true });
+            pop.addEventListener('touchcancel', () => { on = false; }, { passive: true });
+            pop.addEventListener('mousedown', e => { if (e.button !== 0 || !(e.target.closest && e.target.closest('.flatpickr-days'))) return; md = true; mx = e.clientX; my = e.clientY; });
+            window.addEventListener('mouseup', e => { if (!md) return; md = false; step(e.clientX - mx, e.clientY - my, 50); });
+        })();
 
         const f2 = v => (v >= 0 ? '+' : '') + v.toFixed(2);
         const box = (label, val, cls) => `<div class="bg-[var(--surface-2)] rounded-xl p-2.5 min-w-0"><div class="text-[10px] text-slate-400">${label}</div><div class="num text-sm font-bold truncate ${cls || 'text-slate-100'}">${val}</div></div>`;

@@ -201,6 +201,9 @@ Yang berubah di aplikasi
   (Per hari / Daftar penuh); popup kalender muncul tepat di bawahnya dan tinggi pager HP
   menyesuaikan supaya tidak terpotong. Background profil otomatis memakai foto profil
   kalau ada; pilihan "Mati" disimpan sebagai mode none dan tetap bisa dinyalakan lagi.
+- v49: kalender filter tanggal Riwayat mengikuti model Kalender aktivitas: judul bulan
+  dengan panah ‹ ›, sel tanggal muncul berurutan (pop), dan bulan bisa diganti dengan
+  geser kiri/kanan (sentuh di HP, tarik dengan mouse di desktop). Pemilihan rentang tetap.
 - v32: data lama dengan kolom O = "utama"/kosong/"abuSaad12-Closed" kini dibaca sebagai
   "Utama"/"abuSaad12 Closed". Id lain tetap case-sensitive. Perlu deploy code.gs baru.
 - Diagnosa/perbaikan Sheet: jalankan `adminCekLead()` atau `adminPerbaikiLead()` dari editor Apps Script.
@@ -260,7 +263,7 @@ Ganti ikon aplikasi
    icon-64.png untuk favicon tab, icon-180.png untuk apple-touch-icon iOS.
 3. manifest.json memakai icon-192.png ("any") dan icon-512.png ("any maskable").
    Jangan pakai URL CDN /128/ lalu diklaim 512x512 — hasilnya buram dan bisa gagal install.
-4. Push juga sw.js (v48-kalender-riwayat-bg-profil) supaya cache lama dibuang.
+4. Push juga sw.js (v49-kalender-riwayat-animasi) supaya cache lama dibuang.
 5. Nama di bawah icon diatur lewat "short_name"; warna status bar lewat "theme_color".
 
 Pintasan Profil (Binance & Sheet)
