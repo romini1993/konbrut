@@ -4,8 +4,10 @@ PATCH: DATA PER LEAD (trader yang diikuti)
 File hasil patch ada di folder ini:
 - code.gs       -> ganti isi Code.gs di Apps Script lalu DEPLOY ulang (ada action=renameLead baru)
 - index.html    -> ganti index.html di repo GitHub
-- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v44-kalkulator-di-form)
+- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v53-angka-pnl-black)
 - manifest.json   -> ganti manifest.json di repo GitHub (nama/short_name + icon lokal 192/512).
+- fonts/          -> folder font BinancePlex untuk kartu PnL (Share PNL / Kartu Hasil).
+  WAJIB ikut di-push, letaknya satu folder dengan index.html.
 - icon-64.png     -> favicon tab browser (64x64).
 - icon-180.png    -> apple-touch-icon untuk home screen iOS.
 - icon-192.png    -> icon PWA "any" (manifest).
@@ -34,7 +36,7 @@ Langkah pasang
 3. Apps Script -> Terapkan -> Kelola deployment -> pensil -> Versi: Versi baru -> Terapkan.
    Link /exec tidak berubah, jadi Database.js tidak perlu diedit.
 4. Push index.html dan sw.js ke GitHub (repo romini1993/konbrut).
-5. Buka aplikasi. Service worker v44 akan membuang cache lama otomatis.
+5. Buka aplikasi. Service worker v53 akan membuang cache lama otomatis.
 
 PENTING untuk fitur ambil dari link
 -----------------------------------
@@ -158,12 +160,55 @@ Yang berubah di aplikasi
 - v43: tombol "+" kembali membuka lembar "Tambah trade" seperti sebelumnya (bukan menu
   tambahan di luar). Di DALAM lembar itu, di paling atas — di atas "Lead yang diikuti" —
   ada tombol "Impor massal". Jadi impor tetap bisa dibuka dari halaman mana pun lewat "+".
-  Di desktop tombol "Impor massal" tampil di atas form Beranda.
+  Di desktop tombol "Impor massal" tampil di atas form Beranda (sejak v47 dipindah ke
+  halaman Statistik).
 - v44: Kalkulator Futures PnL jadi bagian app. Di lembar "Tambah trade", tepat di bawah
   "Impor massal", ada tombol "Kalkulator PnL". Tombol itu membuka kalkulator layar penuh:
   margin, leverage, arah/mode, harga entry/exit, PnL, ROI, harga likuidasi, target ROI, dan
   tabel skenario. Isian terakhir tersimpan di perangkat. Tombol kembali / tombol Back
   menutup kalkulator dan kembali ke app.
+- v45: Perpindahan tab Rekap Harian <-> Riwayat Trade di Beranda HP dibikin mulus. Baris
+  daftar yang jauh di luar layar sekarang dilewati render-nya (content-visibility), jadi
+  geser kiri-kanan tidak lagi patah-patah walau riwayatnya ratusan trade. Perpindahan
+  lewat ketukan tab dianimasikan sama halusnya dengan geser (300ms, ease-out); warna teks
+  tab ikut bergerak dari abu ke putih mengikuti posisi geseran. Baris lead di kartu
+  "Lead & sorotan"/Statistik dirapikan: avatar lebih besar, nama satu baris lebih tegas,
+  jumlah trade pas di tengah, dan nominal Rupiah di bawah nominal USDT seperti di Riwayat.
+- v46: Penyetelan ulang animasi pindah tab. Di HP 120Hz gerakan 240ms terasa terlalu
+  cepat (hampir seperti tidak ada animasi), jadi durasinya jadi 300ms dengan kurva
+  ease-out yang lebih rata. Cache version dinaikkan supaya HP yang masih menyimpan
+  versi v45 lama langsung mengambil file baru (dulu cache-nya tidak berubah, jadi
+  animasi lama yang tersendat masih terus dipakai).
+- v47: Di mode desktop, tombol "Impor massal" dan "Kalkulator PnL" TIDAK lagi tampil di
+  form Beranda. Keduanya hanya ada di halaman Statistik: "Impor massal" di paling atas,
+  lalu "Kalkulator PnL" tepat di bawahnya. Di HP tidak berubah: keduanya tetap ada di
+  lembar "Tambah trade" (tombol +), dan urutan Statistik HP tetap sama (hanya Impor massal
+  di atas, kalkulator tidak ditambahkan ke sana).
+- v48: tombol kalender filter tanggal Riwayat keluar dari modal filter dan sekarang duduk
+  di ujung kanan baris "Tampilan" (Per hari / Daftar penuh). Popup kalender muncul tepat
+  di bawah baris itu, dan tinggi pager HP ikut menyesuaikan saat popup dibuka/ditutup.
+  Background profil otomatis memakai foto profil sebagai background kalau profil punya
+  foto; pilihan "Mati" disimpan sebagai mode `none` supaya tidak aktif sendiri lagi,
+  dan bisa dinyalakan kembali dari baris yang sama.
+- v49: kalender filter tanggal Riwayat sekarang mengikuti model Kalender aktivitas:
+  ada judul bulan dengan tombol ‹ ›, sel tanggal muncul berurutan (pop) saat kalender
+  dibuka atau bulan diganti, dan bulan bisa diganti dengan geser kiri/kanan (sentuh di
+  HP, tarik dengan mouse di desktop). Pemilihan rentang tanggal dan filternya tetap sama.
+- v50: kalau filter tanggal Riwayat sedang aktif, tombol silang (x) muncul tepat di kiri
+  ikon kalender pada baris "Tampilan". Ketuk silang itu untuk menghapus rentang tanggal
+  dan kembali ke semua tanggal (sama seperti "Hapus tanggal" di dalam popup). Silang
+  otomatis hilang lagi saat tidak ada rentang aktif.
+- v51: tombol silang filter tanggal dipindah ke KANAN ikon kalender dan bentuknya bukan
+  huruf x lagi, tapi ikon lingkaran merah dengan tanda silang di tengah (mirip tombol
+  hapus trade). Fungsinya tetap sama: ketuk untuk kembali ke semua tanggal.
+- v52: kartu PnL (Share PNL per trade, Kartu Hasil Total P&L, dan Share Rekap Harian)
+  sekarang memakai font BinancePlex seperti kartu share di aplikasi Binance. Angka USDT
+  di kartu memakai koma untuk desimal (contoh +1.234,56 USDT), bukan titik lagi.
+  Tampilan lain di aplikasi tidak berubah.
+- v53: angka PnL besar di kartu (yang hijau saat profit, merah saat loss) memakai
+  bobot Black (BinancePlex Black, 900) supaya lebih tebal seperti contoh. Teks lain
+  tetap bobot sebelumnya. Catatan: "Krasar Black" adalah font berbayar Romnea Type,
+  jadi dipakai BinancePlex Black yang sekeluarga dengan kartu contoh.
 - ANTI-DUPLIKAT: pengecekan memakai JUMLAH kemunculan, bukan sekadar ada/tidaknya. Trade scalping
   yang tanggal/pair/side/PNL-nya identik (mis. SOXL 05/11 Buy 0.03 berulang) tetap dianggap transaksi
   berbeda, jadi tidak lagi kepotong 20 baris seperti sebelumnya. Yang dilewati hanya sebanyak baris
@@ -293,6 +338,22 @@ Tata letak desktop & tampilan Riwayat
     di paling atas lembar/form itu (bukan menu terpisah di luar).
   * v44: kalkulator Futures PnL ditambahkan ke lembar "Tambah trade" (di bawah "Impor
     massal"), dibuka sebagai halaman penuh dengan tombol kembali.
+  * v45: tab Rekap <-> Riwayat di Beranda HP lebih mulus (baris di luar layar tidak
+    dirender; animasi pindah tab 300ms), dan baris lead di Statistik dirapikan (avatar
+    besar, nama 1 baris, jumlah trade di tengah, Rupiah di bawah nominal).
+  * v46: animasi pindah tab 300ms + cache dinaikkan supaya HP langsung ambil versi baru.
+  * v47: desktop: Impor massal & Kalkulator PnL hanya di halaman Statistik (kalkulator
+    tepat di bawah Impor massal), tidak lagi di form Beranda; HP tetap di lembar +.
+  * v48: tombol kalender pindah ke ujung kanan baris Tampilan Riwayat; background profil
+    otomatis dari foto profil dan tombol Mati tetap bisa mematikannya.
+  * v49: kalender Riwayat punya judul bulan + panah, sel muncul berurutan (pop), dan bulan
+    bisa diganti dengan geser kiri/kanan.
+  * v50: tombol silang (x) di kiri ikon kalender Riwayat untuk menghapus filter tanggal
+    dan kembali ke semua tanggal; hanya tampil saat rentang tanggal aktif.
+  * v51: tombol silang pindah ke kanan ikon kalender, tampil sebagai lingkaran merah
+    dengan tanda silang di tengah (bukan huruf x).
+  * v52: kartu PnL memakai font BinancePlex dan angka USDT berdesimal koma (+1.234,56).
+  * v53: angka PnL besar di kartu pakai BinancePlex Black (lebih tebal).
   * "Per hari": setelah baris TOTAL ada satu baris ringkasan per tanggal; ketuk baris
     untuk membuka kartu-kartu trade di dalamnya. Grup benar-benar per hari, walaupun
     Closed membawa jam.
@@ -320,20 +381,27 @@ Tata letak desktop & tampilan Riwayat
   Jalankan dari editor Apps Script kalau data lama masih tercampur; aman diulang.
   `?action=ping` sekarang mengembalikan `v:3, leadFix:'v32'` untuk cek backend sudah aktif.
 - Riwayat Trade: header "Riwayat Trade" sekarang bisa diketuk seperti header "Rekap Harian".
-  Seluruh filter (cari pair, lead, Side/Hasil, urutan, atur urutan, dan kalender rentang)
-  dipindah ke modal filter bergaya Impor, keluar dari #tabPager. Ini memperbaiki bug HP:
-  popup lead/kalender tidak lagi ketutupan item bawah, dan daftar yang kosong tidak menghitam.
-  Modal filter muncul di TENGAH layar, baik di HP maupun desktop (bukan sheet bawah).
+  Filter cari pair, lead, Side/Hasil, urutan, dan atur urutan dipindah ke modal filter
+  bergaya Impor, keluar dari #tabPager. Ini memperbaiki bug HP: popup lead tidak lagi
+  ketutupan item bawah, dan daftar yang kosong tidak menghitam. Modal filter muncul di
+  TENGAH layar, baik di HP maupun desktop (bukan sheet bawah).
 - Tombol pilih lead di modal filter diperlebar sampai ujung; tulisan "Urutkan" dihapus,
   tombol Closed/Opened digeser ke kanan.
 - Di bawah header Riwayat Trade ada bar filter ringkas SATU BARIS: hanya pilih lead dan
   "Atur urutan" (tanpa Closed/Opened). Boleh dobel dengan modal: keduanya memakai satu
   nilai filter yang sama, jadi pilih lead di mana saja tetap sinkron.
-- Filter tanggal Riwayat memakai kalender rentang inline seperti di header Rekap: ketuk ikon 📅,
-  pilih tanggal mulai lalu tanggal sampai (satu ketuk = satu hari penuh). Tidak ada lagi input
-  tanggal lama yang diketik manual.
-- Di dalam modal filter, popup lead dan kalender tampil sebagai blok statis selebar modal,
-  jadi tidak bisa terpotong oleh overflow kartu/daftar. Nama lead panjang dibungkus.
+- Filter tanggal Riwayat memakai kalender rentang inline seperti di header Rekap. Sejak v48
+  tombol 📅 ada di ujung kanan baris "Tampilan" (Per hari / Daftar penuh), bukan di dalam
+  modal filter. Ketuk ikonnya, lalu pilih tanggal mulai dan tanggal sampai (satu ketuk =
+  satu hari penuh). Sejak v49 tampilannya mengikuti Kalender aktivitas: ada judul bulan
+  dengan panah ‹ ›, sel tanggal muncul berurutan, dan kalender bisa digeser kiri/kanan
+  untuk pindah bulan. Popup muncul tepat di bawah baris itu; di HP tinggi pager ikut
+  menyesuaikan supaya kalender tidak terpotong. Saat filter tanggal aktif, muncul tombol
+  lingkaran merah bertanda silang di kanan ikon kalender untuk menghapus filter dan
+  kembali ke semua tanggal tanpa perlu membuka popup (sejak v51; sebelumnya di kiri
+  dan masih berupa huruf x).
+- Di dalam modal filter, popup lead tampil sebagai blok statis selebar modal, jadi tidak
+  bisa terpotong oleh overflow kartu/daftar. Nama lead panjang dibungkus.
 
 Edit lead yang diikuti
 ----------------------
@@ -371,7 +439,7 @@ Ganti ikon aplikasi
    icon-64.png untuk favicon tab, icon-180.png untuk apple-touch-icon iOS.
 3. manifest.json memakai icon-192.png ("any") dan icon-512.png ("any maskable").
    Jangan pakai URL CDN /128/ lalu diklaim 512x512 — hasilnya buram dan bisa gagal install.
-4. Push juga sw.js (v44-kalkulator-di-form) supaya cache lama dibuang.
+4. Push juga sw.js (v53-angka-pnl-black) supaya cache lama dibuang.
 5. Nama di bawah icon diatur lewat "short_name"; warna status bar lewat "theme_color".
 
 Pintasan Profil (Binance & Sheet)

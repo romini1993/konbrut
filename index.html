@@ -40,6 +40,7 @@
         @font-face { font-family: 'BinancePlex'; src: url('./fonts/BinancePlex-Medium.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
         @font-face { font-family: 'BinancePlex'; src: url('./fonts/BinancePlex-SemiBold.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
         @font-face { font-family: 'BinancePlex'; src: url('./fonts/BinancePlex-Bold.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+        @font-face { font-family: 'BinancePlex'; src: url('./fonts/BinancePlex-Black.woff2') format('woff2'); font-weight: 900; font-style: normal; font-display: swap; }
 
         :root {
             --bg: #080b14;
@@ -497,7 +498,7 @@
         .cardpv-pair { font-size: 4.75cqw; font-weight: 700; color: #fff; line-height: 1; margin-top: 2.33cqw; white-space: nowrap; }
         .cardpv-label { font-size: 2cqw; font-weight: 700; color: #c9cdd6; line-height: 1; margin-top: 2.33cqw; text-transform: uppercase; white-space: nowrap; }
         .cardpv-label.tight { margin-top: 1.83cqw; }
-        .cardpv-total { font-size: 7.33cqw; font-weight: 700; line-height: 1; margin-top: .83cqw; white-space: nowrap; }
+        .cardpv-total { font-size: 7.33cqw; font-weight: 900; line-height: 1; margin-top: .83cqw; white-space: nowrap; }
         .cardpv-idr { font-size: 2.75cqw; color: #dfe2e8; line-height: 1; margin-top: 1.33cqw; white-space: nowrap; }
         .cardpv-stats { margin-top: auto; display: flex; gap: .83cqw; }
         .cardpv-box { flex: 1; position: relative; height: 10.33cqw; border-radius: 1.33cqw; background: rgba(255,255,255,0.05); }
@@ -5938,7 +5939,7 @@
             cy += 24 + 10;
 
             ctx.fillStyle = isProfit ? '#34d399' : '#fb7185';
-            ctx.font = `700 88px ${CARD_FONT}`;
+            ctx.font = `900 88px ${CARD_FONT}`;
             ctx.fillText(totalText, cx, cy);
             cy += 88 + 16;
 
@@ -6108,7 +6109,7 @@
             cy += 24 + 10;
 
             ctx.fillStyle = badgeColor;
-            ctx.font = `700 88px ${CARD_FONT}`;
+            ctx.font = `900 88px ${CARD_FONT}`;
             ctx.fillText(totalText, cx, cy);
             cy += 88 + 16;
 
@@ -6224,7 +6225,7 @@
             ts:    { t: '2026-09-29 12:29:08', w: 271, wt: 500 },
             title: { t: 'XAUUSDT Perpetual',   w: 385, wt: 700 },
             meta:  { t: 'Long',                w: 60,  wt: 500 },
-            pnl:   { t: '0,01',                w: 144, wt: 700 },
+            pnl:   { t: '0,01',                w: 144, wt: 900 },
             unit:  { t: 'USDT',                w: 105, wt: 700 },
             label: { t: 'Entry Price',         w: 130, wt: 400 },
             value: { t: '4.136,00',            w: 134, wt: 700 }
@@ -6238,7 +6239,7 @@
                 return portraitFontsPromise;
             }
             portraitFontsPromise = Promise.all(
-                [400, 500, 600, 700].map(w => document.fonts.load(`${w} 40px "BinancePlex"`))
+                [400, 500, 600, 700, 900].map(w => document.fonts.load(`${w} 40px "BinancePlex"`))
             ).catch(() => {});
             return portraitFontsPromise;
         }
@@ -6388,7 +6389,7 @@
             // Angka P&L besar + USDT, sejajar di baseline yang sama
             const numStr = fmtNumUS(d.pnl);
             const gap = 31;
-            ctx.font = pcFont(700, szPnl);
+            ctx.font = pcFont(900, szPnl);
             const wNum0 = ctx.measureText(numStr).width;
             ctx.font = pcFont(700, szUnit);
             const wUnit0 = ctx.measureText('USDT').width;
@@ -6396,7 +6397,7 @@
             ctx.textAlign = 'left';
             ctx.textBaseline = 'alphabetic';
             ctx.fillStyle = accent;
-            ctx.font = pcFont(700, szPnl * k);
+            ctx.font = pcFont(900, szPnl * k);
             ctx.fillText(numStr, PL.padX, PL.pnlBase);
             ctx.fillStyle = PC.white;
             ctx.font = pcFont(700, szUnit * k);
@@ -6607,7 +6608,7 @@
             cy += 24 + 10;
 
             ctx.fillStyle = d.isProfit ? '#34d399' : '#fb7185';
-            ctx.font = `700 88px ${CARD_FONT}`;
+            ctx.font = `900 88px ${CARD_FONT}`;
             ctx.fillText(totalText, cx, cy);
             cy += 88 + 16;
 

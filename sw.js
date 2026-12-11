@@ -1,7 +1,7 @@
 // Naikkan versi ini SETIAP kali kamu deploy perubahan (v2, v3, v4, ...)
 // Ini yang memaksa browser membuang cache lama dan ambil aset baru.
-const CACHE_VERSION = 'trade-app-v52-font-kartu-pnl';
-const STATIC_ASSETS = ['./', './index.html', './shortcut-url.js', './manifest.json', './icon-64.png', './icon-180.png', './icon-192.png', './icon-512.png', './fonts/BinancePlex-Regular.woff2', './fonts/BinancePlex-Medium.woff2', './fonts/BinancePlex-SemiBold.woff2', './fonts/BinancePlex-Bold.woff2'];
+const CACHE_VERSION = 'trade-app-v53-angka-pnl-black';
+const STATIC_ASSETS = ['./', './index.html', './shortcut-url.js', './manifest.json', './icon-64.png', './icon-180.png', './icon-192.png', './icon-512.png', './fonts/BinancePlex-Regular.woff2', './fonts/BinancePlex-Medium.woff2', './fonts/BinancePlex-SemiBold.woff2', './fonts/BinancePlex-Bold.woff2', './fonts/BinancePlex-Black.woff2'];
 
 // Library dari CDN yang dipakai aplikasi (Tailwind, flatpickr, SweetAlert, font).
 // Disimpan juga supaya aplikasi bisa tampil walau jaringan HP lagi "tidur".
