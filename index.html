@@ -2499,7 +2499,10 @@
                             <button type="button" data-hist-view="day">Per hari</button>
                             <button type="button" data-hist-view="flat">Daftar penuh</button>
                         </div>
-                        <button type="button" id="fltDateBtn" class="porto-input rounded-lg text-[13px] shrink-0 leading-none ml-auto" style="height:30px;width:32px" aria-label="Filter tanggal">&#128197;</button>
+                        <div class="ml-auto flex items-center gap-1.5 shrink-0">
+                            <button type="button" id="fltDateClearBar" class="hidden inline-flex items-center justify-center rounded-lg text-[16px] leading-none text-[var(--text-dim)] hover:text-white" style="height:30px;width:28px" aria-label="Hapus filter tanggal" title="Hapus filter tanggal">&times;</button>
+                            <button type="button" id="fltDateBtn" class="porto-input rounded-lg text-[13px] shrink-0 leading-none" style="height:30px;width:32px" aria-label="Filter tanggal">&#128197;</button>
+                        </div>
                     </div>
                     <div id="fltDatePop" class="hidden mt-2 porto-card rounded-xl shadow-lg" style="width:100%; padding:10px 8px 8px; z-index:40">
                         <div class="rk-head"><span>Pilih rentang tanggal</span><button type="button" class="rk-x" aria-label="Tutup kalender filter">&times;</button></div>
@@ -7778,7 +7781,9 @@
             const rb = $('fltReset'); rb.classList.toggle('hidden', !active()); rb.textContent = `${shown}/${all.length} \u2715`;
             const hdr = $('tabBtnRiwayat');
             if (hdr) { if (active()) hdr.dataset.filter = `${shown}/${all.length}`; else delete hdr.dataset.filter; }
-            $('fltDateBtn').style.borderColor = (F.from || F.to) ? '#5960e5' : '';
+            const hasDate = !!(F.from || F.to);
+            $('fltDateBtn').style.borderColor = hasDate ? '#5960e5' : '';
+            const clr = $('fltDateClearBar'); if (clr) { clr.classList.toggle('hidden', !hasDate); clr.title = 'Reset filter tanggal'; }
             if (obs) obs.observe(list, { childList: true });
         }
 
@@ -7840,6 +7845,8 @@
             paintFltDate(); $('fltDatePop').classList.add('hidden'); syncLeadAvatars(); apply();
         };
         $('fltDateClear').onclick = clearDates;
+        const fltDateClearBar = $('fltDateClearBar');
+        if (fltDateClearBar) fltDateClearBar.onclick = e => { e.stopPropagation(); clearDates(); try { fitPagerHeight(); } catch (err) {} };
         const FLT_MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
         // Samakan model kalender Riwayat dengan Kalender aktivitas: judul bulan + panah,
         // sel muncul berurutan (pop), dan geser kiri/kanan untuk ganti bulan.
