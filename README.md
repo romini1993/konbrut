@@ -4,7 +4,9 @@ PATCH: DATA PER LEAD (trader yang diikuti)
 File hasil patch ada di folder ini:
 - code.gs       -> ganti isi Code.gs di Apps Script
 - index.html    -> ganti index.html di repo GitHub
-- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v51-silang-merah-filter-tanggal)
+- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v52-font-kartu-pnl)
+- fonts/        -> folder font BinancePlex untuk kartu PnL (Share PNL / Kartu Hasil).
+  WAJIB ikut di-push, letaknya satu folder dengan index.html.
 - manifest.json   -> ganti manifest.json di repo GitHub (nama/short_name + icon lokal 192/512).
 - icon-64.png     -> favicon tab browser (64x64).
 - icon-180.png    -> apple-touch-icon untuk home screen iOS.
@@ -209,6 +211,9 @@ Yang berubah di aplikasi
   "Hapus tanggal" di popup). Silang hilang lagi saat filter mati.
 - v51: tombol silang dipindah ke KANAN ikon kalender dan diganti ikon lingkaran merah
   dengan tanda silang di tengah (mirip tombol hapus trade), bukan huruf x lagi.
+- v52: kartu PnL (Share PNL per trade, Kartu Hasil Total P&L, dan Share Rekap Harian)
+  memakai font BinancePlex seperti kartu share di aplikasi Binance. Angka USDT di kartu
+  memakai koma untuk desimal (contoh +1.234,56 USDT), bukan titik. Tampilan lain tidak berubah.
 - v32: data lama dengan kolom O = "utama"/kosong/"abuSaad12-Closed" kini dibaca sebagai
   "Utama"/"abuSaad12 Closed". Id lain tetap case-sensitive. Perlu deploy code.gs baru.
 - Diagnosa/perbaikan Sheet: jalankan `adminCekLead()` atau `adminPerbaikiLead()` dari editor Apps Script.
@@ -268,7 +273,7 @@ Ganti ikon aplikasi
    icon-64.png untuk favicon tab, icon-180.png untuk apple-touch-icon iOS.
 3. manifest.json memakai icon-192.png ("any") dan icon-512.png ("any maskable").
    Jangan pakai URL CDN /128/ lalu diklaim 512x512 — hasilnya buram dan bisa gagal install.
-4. Push juga sw.js (v51-silang-merah-filter-tanggal) supaya cache lama dibuang.
+4. Push juga sw.js (v52-font-kartu-pnl) supaya cache lama dibuang.
 5. Nama di bawah icon diatur lewat "short_name"; warna status bar lewat "theme_color".
 
 Pintasan Profil (Binance & Sheet)

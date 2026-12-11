@@ -33,6 +33,14 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
     <style>
+        /* Font kartu PnL (Share PNL / Kartu Hasil) — BinancePlex, font yang sama
+           dipakai kartu share di aplikasi Binance. File-nya lokal di ./fonts/,
+           jadi tetap tampil walau HP lagi offline. */
+        @font-face { font-family: 'BinancePlex'; src: url('./fonts/BinancePlex-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+        @font-face { font-family: 'BinancePlex'; src: url('./fonts/BinancePlex-Medium.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+        @font-face { font-family: 'BinancePlex'; src: url('./fonts/BinancePlex-SemiBold.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+        @font-face { font-family: 'BinancePlex'; src: url('./fonts/BinancePlex-Bold.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+
         :root {
             --bg: #080b14;
             --surface: #111828;
@@ -323,7 +331,7 @@
            di-capture jadi PNG, bikin posisi teks kelihatan geser/turun -> jadi
            kartu export ini pakai font sistem standar aja biar hasilnya presisi. */
         .font-card {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+            font-family: 'BinancePlex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
         }
 
         /* ═══════════════ ANIMASI TAHAN LAMA (isian) ═══════════════ */
@@ -5749,7 +5757,7 @@
         //  supaya posisi tiap teks & kotak presisi, ga gantung ke akurasi
         //  html2canvas nge-capture DOM (yang suka meleset buat emoji/badge kecil).
         // ══════════════════════════════
-        const CARD_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+        const CARD_FONT = '"BinancePlex", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
         // Background karakter custom punya user, satu folder sama index.html.
         const CARD_BG_PROFIT = 'imgprofit-bg.png';
         const CARD_BG_LOSS = 'imgloss-bg.png';
@@ -5860,6 +5868,7 @@
         }
 
         async function buildResultCardCanvas() {
+            await ensurePortraitFonts();
             const res = cachedGlobalResponse;
             const gross = parseFloat(res.totalPnl) || 0;
             const total = isNetPnlView ? gross * 0.9 : gross;
@@ -6023,6 +6032,7 @@
         }
 
         async function buildTradeShareCanvas(item) {
+            await ensurePortraitFonts();
             const pnlNum = parseFloat(item.pnl) || 0;
             const isProfit = pnlNum >= 0;
             const totalText = `${fmtNumUS(pnlNum)} USDT`;
@@ -6194,7 +6204,7 @@
             loss:   ['imgloss-bg-potrait-1.png',   'imgloss-bg-potrait-2.png',   'imgloss-bg-potrait-3.png']
         };
         const PC = { green: '#2EBD85', red: '#F6465D', white: '#FFFFFF', soft: '#EAECEF', gray: '#848E9C', sep: '#474D57' };
-        const PCARD_FONT = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+        const PCARD_FONT = '"BinancePlex", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
         // Posisi (titik tengah vertikal tiap baris, atau baseline untuk angka P&L)
         const PL = {
@@ -6228,7 +6238,7 @@
                 return portraitFontsPromise;
             }
             portraitFontsPromise = Promise.all(
-                [400, 500, 600, 700].map(w => document.fonts.load(`${w} 40px "Plus Jakarta Sans"`))
+                [400, 500, 600, 700].map(w => document.fonts.load(`${w} 40px "BinancePlex"`))
             ).catch(() => {});
             return portraitFontsPromise;
         }
@@ -6261,8 +6271,8 @@
             return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
         }
 
-        // Angka USDT di kartu: koma = ribuan, titik = desimal -> +1,000.18 / -0.01
-        const NUM_US_FMT = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        // Angka USDT di kartu: titik = ribuan, koma = desimal -> +1.000,18 / -0,01
+        const NUM_US_FMT = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         function fmtNumUS(v) { return (v >= 0 ? '+' : '-') + NUM_US_FMT.format(Math.abs(v)); }
         // Angka Rupiah di kartu: titik = ribuan, tanpa desimal -> Rp 1.250.000
         function formatRupiahCard(amount) { return IDR_FMT.format(amount); }
@@ -6546,6 +6556,7 @@
 
         // Landscape rekap harian: gaya sama persis dengan kartu Total P&L
         async function buildDailyShareCanvas(d) {
+            await ensurePortraitFonts();
             const totalText = `${fmtNumUS(d.pnl)} USDT`;
             const bgImg = await loadCardBgImage(d.isProfit ? CARD_BG_PROFIT : CARD_BG_LOSS);
 
