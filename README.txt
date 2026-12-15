@@ -4,7 +4,7 @@ PATCH: DATA PER LEAD (trader yang diikuti)
 File hasil patch ada di folder ini:
 - code.gs       -> ganti isi Code.gs di Apps Script lalu DEPLOY ulang (ada action=renameLead baru)
 - index.html    -> ganti index.html di repo GitHub
-- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v53-angka-pnl-black)
+- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v54-ringkasan-hari-total)
 - manifest.json   -> ganti manifest.json di repo GitHub (nama/short_name + icon lokal 192/512).
 - fonts/          -> folder font BinancePlex untuk kartu PnL (Share PNL / Kartu Hasil).
   WAJIB ikut di-push, letaknya satu folder dengan index.html.
@@ -209,6 +209,10 @@ Yang berubah di aplikasi
   bobot Black (BinancePlex Black, 900) supaya lebih tebal seperti contoh. Teks lain
   tetap bobot sebelumnya. Catatan: "Krasar Black" adalah font berbayar Romnea Type,
   jadi dipakai BinancePlex Black yang sekeluarga dengan kartu contoh.
+- v54: ringkasan total di Riwayat dan Rekap Harian menampilkan 3 metrik:
+  "X hari ? Y hari trade ? Z trade". "X hari" = total hari kalender dari hari trade
+  pertama sampai terakhir di rentang yang ditampilkan (termasuk hari tanpa trade).
+  "Y hari trade" = jumlah hari yang benar-benar ada trade.
 - ANTI-DUPLIKAT: pengecekan memakai JUMLAH kemunculan, bukan sekadar ada/tidaknya. Trade scalping
   yang tanggal/pair/side/PNL-nya identik (mis. SOXL 05/11 Buy 0.03 berulang) tetap dianggap transaksi
   berbeda, jadi tidak lagi kepotong 20 baris seperti sebelumnya. Yang dilewati hanya sebanyak baris
@@ -354,6 +358,7 @@ Tata letak desktop & tampilan Riwayat
     dengan tanda silang di tengah (bukan huruf x).
   * v52: kartu PnL memakai font BinancePlex dan angka USDT berdesimal koma (+1.234,56).
   * v53: angka PnL besar di kartu pakai BinancePlex Black (lebih tebal).
+  * v54: ringkasan Riwayat/Rekap tampil "total hari ? hari trade ? trade".
   * "Per hari": setelah baris TOTAL ada satu baris ringkasan per tanggal; ketuk baris
     untuk membuka kartu-kartu trade di dalamnya. Grup benar-benar per hari, walaupun
     Closed membawa jam.
@@ -439,7 +444,7 @@ Ganti ikon aplikasi
    icon-64.png untuk favicon tab, icon-180.png untuk apple-touch-icon iOS.
 3. manifest.json memakai icon-192.png ("any") dan icon-512.png ("any maskable").
    Jangan pakai URL CDN /128/ lalu diklaim 512x512 — hasilnya buram dan bisa gagal install.
-4. Push juga sw.js (v53-angka-pnl-black) supaya cache lama dibuang.
+4. Push juga sw.js (v54-ringkasan-hari-total) supaya cache lama dibuang.
 5. Nama di bawah icon diatur lewat "short_name"; warna status bar lewat "theme_color".
 
 Pintasan Profil (Binance & Sheet)

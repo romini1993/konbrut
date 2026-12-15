@@ -7699,8 +7699,13 @@
             const rp = (total < 0 ? '-' : '') + (typeof formatRupiah === 'function' ? formatRupiah(Math.abs(total) * kurs) : '');
             const first = dmy(sorted[0] || ''), last = dmy(sorted[sorted.length - 1] || '');
             const label = first && last && first !== last ? first + ' – ' + last : first;
+            const firstD = openedMode ? parseOpenedDate(sorted[0]) : parseClosedDate(sorted[0]);
+            const lastD = openedMode ? parseOpenedDate(sorted[sorted.length - 1]) : parseClosedDate(sorted[sorted.length - 1]);
+            const daySpan = (firstD && lastD)
+                ? Math.round((new Date(lastD.getFullYear(), lastD.getMonth(), lastD.getDate()) - new Date(firstD.getFullYear(), firstD.getMonth(), firstD.getDate())) / 86400000) + 1
+                : sorted.length;
             rSum.innerHTML = '<div class="rs-left"><div class="rs-k">Total ' + label + '</div><div class="rs-s">' +
-                sorted.length + ' hari · ' + rows.length + ' trade</div></div>' +
+                daySpan + ' hari · ' + sorted.length + ' hari trade · ' + rows.length + ' trade</div></div>' +
                 '<div class="rs-right"><div class="rs-v ' + (total >= 0 ? 'g' : 'r') + '">' +
                 (total >= 0 ? '+' : '') + total.toFixed(2) + ' USDT</div><div class="rs-r">≈ ' + rp + '</div></div>';
             rSum.classList.remove('hidden');
@@ -8440,17 +8445,17 @@
         return { usdt: (v >= 0 ? '+' : '') + v.toFixed(2) + ' USDT', rp: rp };
     }
     function paintRekapSum() {
-        const tot = $('rkTotal');
-        if (!rkFrom) { rkSum.classList.add('hidden'); if (tot) tot.textContent = ''; return; }
-        const t = rkTotals(), m = rkMoney(t.sum), cls = t.sum >= 0 ? 'g' : 'r';
-        const same = +rkFrom === +rkTo;
-        const lbl = same ? rkShort(rkFrom) : rkShort(rkFrom) + ' – ' + rkShort(rkTo);
-        rkSum.innerHTML = '<div class="rs-left"><div class="rs-k">Total ' + lbl + '</div><div class="rs-s">' + t.days + ' hari · ' + t.n + ' trade</div></div>' +
-                          '<div class="rs-right"><div class="rs-v ' + cls + '">' + m.usdt + '</div><div class="rs-r">≈ ' + m.rp + '</div></div>';
-        rkSum.classList.remove('hidden');
-        if (tot) { tot.className = cls; tot.textContent = 'Total ' + m.usdt; }
-    }
-    function applyRekapRange() {
+            const tot = rkTotal;
+            if (!rkFrom) { rkSum.classList.add('hidden'); if (tot) tot.textContent = ''; return; }
+            const t = rkTotals(), m = rkMoney(t.sum), cls = t.sum >= 0 ? 'g' : 'r';
+            const same = +rkFrom === +rkTo;
+            const lbl = same ? rkShort(rkFrom) : rkShort(rkFrom) + ' – ' + rkShort(rkTo);
+            const span = Math.round((rkTo - rkFrom) / 86400000) + 1;
+            rkSum.innerHTML = '<div class="rs-left"><div class="rs-k">Total ' + lbl + '</div><div class="rs-s">' + span + ' hari · ' + t.days + ' hari trade · ' + t.n + ' trade</div></div>' +
+                              '<div class="rs-right"><div class="rs-v ' + cls + '">' + m.usdt + '</div><div class="rs-r">? ' + m.rp + '</div></div>';
+            rkSum.classList.remove('hidden');
+            if (tot) { tot.className = cls; tot.textContent = 'Total ' + m.usdt; }
+        }function applyRekapRange() {
         if (!rkList) return;
         let shown = 0, vis = true, total = 0;
         Array.from(rkList.children).forEach(el => {
