@@ -1120,6 +1120,9 @@
     .adv-box .v { margin-top: 2px; font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .adv-box .v.g { color: var(--profit); }
     .adv-box .v.r { color: var(--loss); }
+    .adv-box .adv-sub { margin-top: 4px; font-size: 10px; line-height: 1.35; color: var(--text-dim); }
+    .adv-box .adv-sub .g { color: var(--profit); font-weight: 700; }
+    .adv-box .adv-sub .r { color: var(--loss); font-weight: 700; }
     .adv-empty { grid-column: 1 / -1; text-align: center; font-size: 12px; color: var(--text-faint); padding: 16px 0; }
     #widgetsCol .adv-orig { display: none !important; }
     /* Popup pilih lead di Riwayat: nama panjang (China/Korea/Jepang) tidak boleh kepotong */
@@ -7251,7 +7254,7 @@
             <button type="button" onclick="document.getElementById('advStatsModal').classList.add('hidden')" class="w-full text-center px-4 py-2.5 rounded-xl bg-[var(--surface-2)] text-slate-400 text-xs font-medium">Tutup</button>
         </div>
     </div>
-    <div id="importModal" style="z-index:95" onclick="if(event.target===this && !window.__impBusy) this.classList.add('hidden')" class="fixed inset-2 sm:inset-0 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 hidden">
+    <div id="importModal" style="z-index:95" onclick="if(event.target===this && !window.__impBusy && window.closeImportModal) window.closeImportModal()" class="fixed inset-2 sm:inset-0 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 hidden">
         <div class="porto-card w-full max-w-3xl p-4 sm:p-5 rounded-2xl space-y-3 rise-in max-h-[92vh] overflow-y-auto custom-scroll">
             <h2 class="section-label">Impor massal</h2>
             <p class="text-[11px] text-[var(--text-faint)] leading-relaxed">Pilih lead tujuan, lalu tempel data Binance di kolom smart input. Tidak perlu mengisi Opened/Closed/Pair/Side/PNL satu per satu.</p>
@@ -8000,13 +8003,14 @@
             syncLeadAvatars();
             $('importModal').classList.remove('hidden');
             refresh();
+            if (typeof window.importModalOpened === 'function') window.importModalOpened();
         };
         window.openImport = openImport;
         const formImportBtn = $('formImportBtn');
         if (formImportBtn) formImportBtn.onclick = e => { e.preventDefault(); e.stopPropagation(); openImport(); };
         $('impText').addEventListener('input', refresh);
         $('impLead').addEventListener('change', refresh);
-        $('impClose').onclick = () => { if (!window.__impBusy) $('importModal').classList.add('hidden'); };
+        $('impClose').onclick = () => { if (!window.__impBusy && window.closeImportModal) window.closeImportModal(); };
         // HP: tombol header Impor berdiri sendiri, langsung membuka modal yang sama dengan tombol lama
         const hdrBtn = $('importHeaderBtn');
         if (hdrBtn) hdrBtn.onclick = e => { e.stopPropagation(); openImport(); };
@@ -8039,7 +8043,7 @@
             }
             showToast(fail ? `${done} masuk, ${fail} gagal · ${lastErr}` : `${done} trade diimpor ke ${leadLabel(leadLid)}`, fail ? 'error' : 'success');
             await syncFromSheet();
-            $('impText').value = ''; refresh(); $('importModal').classList.add('hidden');
+            $('impText').value = ''; refresh(); if (window.closeImportModal) window.closeImportModal();
         };
         // tombol di sebelah judul "Statistik" (kartu Statistik di HP & desktop); stopPropagation supaya kartu tidak ikut berpindah USDT/IDR
         document.querySelectorAll('h2.section-label').forEach(h => {
@@ -8105,7 +8109,7 @@
             if (e.key === 'Escape') {
                 if (document.querySelector('.flatpickr-calendar.open')) return;           // kalender yang terbuka ditutup oleh kalendernya sendiri
                 if (isOpen('advStatsModal')) { $('advStatsModal').classList.add('hidden'); e.stopImmediatePropagation(); return; }
-                if (isOpen('importModal')) { if (!window.__impBusy) $('importModal').classList.add('hidden'); e.stopImmediatePropagation(); return; }
+                if (isOpen('importModal')) { if (!window.__impBusy && window.closeImportModal) window.closeImportModal(); e.stopImmediatePropagation(); return; }
                 if (isOpen('riwayatFilterModal') && typeof window.closeRiwayatFilter === 'function') { window.closeRiwayatFilter(); e.stopImmediatePropagation(); return; }
                 const pop = $('fltDatePop'); if (pop && !pop.classList.contains('hidden')) { pop.classList.add('hidden'); e.stopImmediatePropagation(); }
                 return;
@@ -8634,11 +8638,12 @@
         let arr = []; try { arr = (cachedGlobalResponse && cachedGlobalResponse.history) || []; } catch (e) {}
         const r = advStats(arr);
         const f2 = v => (v >= 0 ? '+' : '') + v.toFixed(2);
-        const box = (k, v, c) => `<div class="adv-box"><div class="k">${k}</div><div class="v ${c || ''}">${v}</div></div>`;
+        const box = (k, v, c, sub) => `<div class="adv-box"><div class="k">${k}</div><div class="v ${c || ''}">${v}</div>${sub || ''}</div>`;
         const sd = r.sides;
         const sideTxt = k => sd[k].n ? `${sd[k].n}x · ${Math.round(sd[k].w / sd[k].n * 100)}% · ${f2(sd[k].p)}` : '-';
+        const winSub = `<div class="adv-sub">Total trade ${r.n} · <span class="g">${r.w} profit</span> - <span class="r">${r.l} loss</span></div>`;
         host.innerHTML = r.n ? [
-            box('Win rate', r.wr + '%'),
+            box('Win rate', r.wr + '%', '', winSub),
             box('Profit factor', r.pf === null ? '-' : (isFinite(r.pf) ? r.pf.toFixed(2) : '∞'), r.pf !== null && r.pf >= 1 ? 'g' : 'r'),
             box('Rata-rata profit', f2(r.avgW), 'g'),
             box('Rata-rata loss', r.l ? '-' + r.avgL.toFixed(2) : '-', 'r'),
@@ -8956,10 +8961,41 @@
     // Tombol Kembali (HP): saat lembar dibuka kita "titip" satu entri riwayat, jadi Kembali menutup lembar dulu
     let sheetPushed = false, sheetIgnorePop = false;
     let calcPushed = false, calcIgnorePop = false;
+    let importPushed = false, importIgnorePop = false, importPendingPush = false;
+    function pushImportState() {
+        if (importPushed) return;
+        try { history.pushState({ importModal: true }, ''); importPushed = true; } catch (e) {}
+    }
+    function hideImportModal() {
+        const m = $('importModal'); if (m) m.classList.add('hidden');
+        const lp = $('impLeadPop'); if (lp) lp.classList.add('hidden');
+    }
+    window.importModalOpened = function () {
+        // Dibuka dari lembar +: closeFormSheet() sedang membuang entri lembar lewat history.back().
+        // Tunggu popstate-nya selesai dulu, baru titip entri riwayat milik modal Impor.
+        if (sheetIgnorePop) { importPendingPush = true; return; }
+        pushImportState();
+    };
+    window.closeImportModal = function () {
+        const m = $('importModal'); if (!m || m.classList.contains('hidden')) return;
+        hideImportModal();
+        importPendingPush = false;
+        if (importPushed) {
+            importPushed = false;
+            importIgnorePop = true;
+            try { history.back(); } catch (e) { importIgnorePop = false; }
+        }
+    };
     const calcPageEl = $('calcPage');
     const calcHostEl = $('calcHost');
     let calcShadow = null;
     window.addEventListener('popstate', () => {
+        if (importIgnorePop) { importIgnorePop = false; return; }
+        if (importPushed) {                                          // tombol Kembali: tutup modal Impor
+            importPushed = false;
+            hideImportModal();
+            return;
+        }
         if (calcIgnorePop) { calcIgnorePop = false; return; }
         if (calcPushed) {                                           // tombol Kembali: tutup kalkulator
             calcPushed = false;
@@ -8967,7 +9003,11 @@
             body.classList.remove('calc-open');
             return;
         }
-        if (sheetIgnorePop) { sheetIgnorePop = false; return; }
+        if (sheetIgnorePop) {
+            sheetIgnorePop = false;
+            if (importPendingPush) { importPendingPush = false; pushImportState(); }
+            return;
+        }
         if (sheetPushed) {                                           // entri sudah dibuang oleh tombol Kembali
             sheetPushed = false;
             body.classList.remove('fab-open');
@@ -8979,7 +9019,6 @@
         if (rkPushed) { rkClose(openFormSheet); return; }                 // kalender masih terbuka: tutup dulu, lalu buka lembar
         if (!sheetPushed) { try { history.pushState({ addSheet: true }, ''); sheetPushed = true; } catch (e) {} }
         measureNav(); body.classList.add('fab-open'); liftSheet();
-        setTimeout(() => { const p = $('pair'); if (p && body.classList.contains('fab-open')) p.focus(); }, 300);
     }
     function closeFormSheet() {
         if (!body.classList.contains('fab-open')) return;
