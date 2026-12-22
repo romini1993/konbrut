@@ -8445,17 +8445,18 @@
         return { usdt: (v >= 0 ? '+' : '') + v.toFixed(2) + ' USDT', rp: rp };
     }
     function paintRekapSum() {
-            const tot = rkTotal;
-            if (!rkFrom) { rkSum.classList.add('hidden'); if (tot) tot.textContent = ''; return; }
-            const t = rkTotals(), m = rkMoney(t.sum), cls = t.sum >= 0 ? 'g' : 'r';
-            const same = +rkFrom === +rkTo;
-            const lbl = same ? rkShort(rkFrom) : rkShort(rkFrom) + ' – ' + rkShort(rkTo);
-            const span = Math.round((rkTo - rkFrom) / 86400000) + 1;
-            rkSum.innerHTML = '<div class="rs-left"><div class="rs-k">Total ' + lbl + '</div><div class="rs-s">' + span + ' hari · ' + t.days + ' hari trade · ' + t.n + ' trade</div></div>' +
-                              '<div class="rs-right"><div class="rs-v ' + cls + '">' + m.usdt + '</div><div class="rs-r">? ' + m.rp + '</div></div>';
-            rkSum.classList.remove('hidden');
-            if (tot) { tot.className = cls; tot.textContent = 'Total ' + m.usdt; }
-        }function applyRekapRange() {
+        const tot = $('rkTotal');
+        if (!rkFrom) { rkSum.classList.add('hidden'); if (tot) tot.textContent = ''; return; }
+        const t = rkTotals(), m = rkMoney(t.sum), cls = t.sum >= 0 ? 'g' : 'r';
+        const same = +rkFrom === +rkTo;
+        const lbl = same ? rkShort(rkFrom) : rkShort(rkFrom) + ' – ' + rkShort(rkTo);
+        const span = Math.round((rkTo - rkFrom) / 86400000) + 1;
+        rkSum.innerHTML = '<div class="rs-left"><div class="rs-k">Total ' + lbl + '</div><div class="rs-s">' + span + ' hari · ' + t.days + ' hari trade · ' + t.n + ' trade</div></div>' +
+                          '<div class="rs-right"><div class="rs-v ' + cls + '">' + m.usdt + '</div><div class="rs-r">≈ ' + m.rp + '</div></div>';
+        rkSum.classList.remove('hidden');
+        if (tot) { tot.className = cls; tot.textContent = 'Total ' + m.usdt; }
+    }
+    function applyRekapRange() {
         if (!rkList) return;
         let shown = 0, vis = true, total = 0;
         Array.from(rkList.children).forEach(el => {
