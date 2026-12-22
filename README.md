@@ -81,14 +81,14 @@ Ambil nama + foto otomatis dari link Binance
   otomatis mencoba pembaca halaman cadangan (r.jina.ai). Ini layanan pihak ketiga; kalau
   suatu hari tidak bisa, input manual tetap tersedia.
 - Link boleh membawa query seperti ?timeRange=30D dan prefiks /id/. Supaya bisa diakses,
-  link itu juga dicoba dalam bentuk bersih: https://www.binance.com/copy-trading/lead-details/<uid>.
+  link itu juga dicoba dalam bentuk bersih: `https://www.binance.com/copy-trading/lead-details/<uid>`.
   Jadi ada empat sumber yang dicoba berurutan: halaman link asli, halaman bersih, pembaca
   halaman (r.jina.ai) pada URL bersih, lalu pembaca pada link asli. Proses berhenti hanya kalau
   nama DAN foto sudah didapat — tidak berhenti di nama saja.
 - Nama otomatis mengisi kolom "Nama lead". Foto otomatis dipotong tengah jadi 192px JPEG
   (±10 KB) dan muncul di preview. Kamu tetap bisa ganti nama, ganti foto manual, dan pilih warna
   sebelum klik "Tambah lead".
-- Link divalidasi ketat: harus https://(www.)binance.com/.../copy-trading/lead-details/<angka>.
+- Link divalidasi ketat: harus `https://(www.)binance.com/.../copy-trading/lead-details/<angka>`.
   Host lain ditolak.
 - Tidak perlu mengubah Apps Script tiap kali menambah lead. Cukup deploy versi baru SEKALI
   setelah action=previewLead terpasang. Kalau Binance mengubah struktur halamannya, baru
@@ -129,7 +129,7 @@ Foto lead muncul di mana
   (select biasa tidak bisa menampilkan gambar).
 - Badge kecil di tiap kartu riwayat trade.
 - Kalau lead belum punya foto, aplikasi menampilkan inisial dengan warna lead.
-- <select> aslinya disimpan hidden tapi tetap dipakai sebagai sumber nilai, jadi semua kode lama
+- `<select>` aslinya disimpan hidden tapi tetap dipakai sebagai sumber nilai, jadi semua kode lama
   yang membaca .value (form, edit, impor, filter) tetap bekerja.
 
 Catatan tab "Lead" (untuk admin / kalau mau rapih manual)
@@ -154,6 +154,38 @@ Yang berubah di aplikasi
 - Filter riwayat: tombol lead dengan popup berisi foto + nama (plus "Semua lead").
 - Statistik Lanjutan: blok "Per lead (total P&L)" sekarang menampilkan SEMUA lead (dulu cuma 8).
   Kartu "Lead & sorotan" juga menampilkan semua lead yang punya trade (dulu cuma 5).
+- Impor massal: dropdown lead tujuan + avatar; duplikat dicek per lead.
+- Cadangan CSV: ikut membawa kolom Lead (nama lead, bukan foto).
+- Total P&L di hero tetap total SEMUA lead. Filter lead hanya mengubah daftar riwayat
+  dan statistik lanjutan, supaya angka gabungan tidak membingungkan.
+
+### Impor massal
+- ANTI-DUPLIKAT: pengecekan memakai JUMLAH kemunculan, bukan sekadar ada/tidaknya. Trade scalping
+  yang tanggal/pair/side/PNL-nya identik (mis. SOXL 05/11 Buy 0.03 berulang) tetap dianggap transaksi
+  berbeda, jadi tidak lagi kepotong 20 baris seperti sebelumnya. Yang dilewati hanya sebanyak baris
+  identik yang MEMANG sudah ada di Sheet untuk lead tujuan. Kalau Sheet punya 2 dan tempelan 3,
+  yang dikirim tetap 1. Baris lead lain tidak ikut terhitung.
+- Di modal Impor, ringkasan dan TIAP baris preview sekarang ikut menampilkan avatar + nama lead
+  tujuan, jadi jelas ke lead mana trade akan masuk sebelum tombol Impor ditekan.
+- Modal Impor sekarang melebar mengikuti layar (max-w-3xl di desktop, tetap penuh di HP) dan
+  teks/inputnya diperbesar. Kalau pengiriman gagal, modal tidak langsung tutup: alasan gagalnya
+  (mis. pesan dari Sheet) ditampilkan di ringkasan & toast.
+- URUTAN IMPOR: salinan riwayat Binance biasanya descending (terbaru di atas). Sebelum dikirim ke
+  Sheet, semua baris diurutkan ASCENDING memakai timestamp Ditutup yang lengkap (tanggal + jam),
+  bukan cuma tanggalnya. Jadi dalam tanggal yang sama, posisi yang ditutup pagi masuk lebih dulu,
+  yang malam di belakang. Baris manual 5 kolom juga ikut diurutkan ascending.
+  Untuk baris manual yang cuma punya TANGGAL (tanpa jam), urutan asli salinan Binance dibalik:
+  karena salinan descending, baris paling bawah di blok tanggal yang sama dianggap yang paling awal.
+  Contoh: tiga SNDKUSDT Sell 19/11/2026 (1.10, 4.70, 15.11) masuk sebagai 15.11, 4.70, 1.10.
+  Catatan: baris lama yang sudah salah urut di Sheet tidak diubah otomatis — hapus baris itu dulu
+  kalau mau hasil impor yang benar-benar kronologis.
+
+### Riwayat perubahan
+- v32: data lama dengan kolom O = "utama"/kosong/"abuSaad12-Closed" kini dibaca sebagai
+  "Utama"/"abuSaad12 Closed". Id lain tetap case-sensitive. Perlu deploy code.gs baru.
+- Diagnosa/perbaikan Sheet: jalankan `adminCekLead()` atau `adminPerbaikiLead()` dari editor Apps Script.
+  Fungsi terakhir menulis ulang kolom O ke id master yang persis tanpa menyentuh kolom lain.
+  Cek backend aktif lewat `?action=ping` → `v:3, leadFix:'v32'`.
 - v33: kartu "Lead & sorotan" dan blok "Per lead (total P&L)" menampilkan SEMUA lead di tab Lead,
   termasuk yang belum punya trade (`0 trade`, `+0.00`) dan lead yang ditambahkan kemudian.
 - v34: Riwayat Trade punya dua tampilan: "Per hari" (baris harian bisa dibuka) dan
@@ -179,6 +211,10 @@ Yang berubah di aplikasi
   Realized Profit). Urutan HP Statistik PERSIS: Impor massal → Per lead → Kalender → Statistik →
   Hari baik/buruk → Trade terakhir → Statistik lanjutan. Desktop tetap satu kartu "Lead &
   sorotan" utuh di kiri bawah.
+- v42: baris pembuka blok boleh tanpa spasi ("BSOXLUSDT" / "SSOXLUSDT"). Huruf depan B = Buy,
+  S = Sell; simbol dibaca sampai akhiran USDT/USDC/BUSD/FDUSD/TUSD dan hanya dianggap blok baru
+  kalau baris berikutnya memuat penanda trade (Perp/Cross/10x/Ditutup/PNL/ROI/Dibuka/dll).
+  Jadi BTCUSDT polos tidak salah dipotong. Kata BUY/SELL/LONG/SHORT juga dikenali.
 - v43: tombol "+" kembali membuka lembar "Tambah trade" seperti sebelumnya (bukan menu
   tambahan di luar). Di dalam lembar itu, di paling atas — di atas "Lead yang diikuti" —
   ada tombol "Impor massal". Di desktop tombol itu tampil di atas form Beranda
@@ -226,40 +262,6 @@ Yang berubah di aplikasi
     tidak langsung keluar dari aplikasi.
   * Di bawah kotak Win rate pada "Statistik lanjutan" ditampilkan total trade beserta
     jumlah profit - loss, mis. "Total trade 100 · 91 profit - 9 loss".
-- v32: data lama dengan kolom O = "utama"/kosong/"abuSaad12-Closed" kini dibaca sebagai
-  "Utama"/"abuSaad12 Closed". Id lain tetap case-sensitive. Perlu deploy code.gs baru.
-- Diagnosa/perbaikan Sheet: jalankan `adminCekLead()` atau `adminPerbaikiLead()` dari editor Apps Script.
-  Fungsi terakhir menulis ulang kolom O ke id master yang persis tanpa menyentuh kolom lain.
-  Cek backend aktif lewat `?action=ping` → `v:3, leadFix:'v32'`.
-- Impor massal: dropdown lead tujuan + avatar; duplikat dicek per lead.
-- v41: kolom lead tujuan selalu kosong saat modal Impor dibuka; user wajib memilih lead dulu
-  sebelum menempel data (tanpa lead, tombol Impor nonaktif). Ini mencegah trade masuk ke lead salah.
-- v42: baris pembuka blok boleh tanpa spasi ("BSOXLUSDT" / "SSOXLUSDT"). Huruf depan B = Buy,
-  S = Sell; simbol dibaca sampai akhiran USDT/USDC/BUSD/FDUSD/TUSD dan hanya dianggap blok baru
-  kalau baris berikutnya memuat penanda trade (Perp/Cross/10x/Ditutup/PNL/ROI/Dibuka/dll).
-  Jadi BTCUSDT polos tidak salah dipotong. Kata BUY/SELL/LONG/SHORT juga dikenali.
-- ANTI-DUPLIKAT: pengecekan memakai JUMLAH kemunculan, bukan sekadar ada/tidaknya. Trade scalping
-  yang tanggal/pair/side/PNL-nya identik (mis. SOXL 05/11 Buy 0.03 berulang) tetap dianggap transaksi
-  berbeda, jadi tidak lagi kepotong 20 baris seperti sebelumnya. Yang dilewati hanya sebanyak baris
-  identik yang MEMANG sudah ada di Sheet untuk lead tujuan. Kalau Sheet punya 2 dan tempelan 3,
-  yang dikirim tetap 1. Baris lead lain tidak ikut terhitung.
-- Di modal Impor, ringkasan dan TIAP baris preview sekarang ikut menampilkan avatar + nama lead
-  tujuan, jadi jelas ke lead mana trade akan masuk sebelum tombol Impor ditekan.
-- Modal Impor sekarang melebar mengikuti layar (max-w-3xl di desktop, tetap penuh di HP) dan
-  teks/inputnya diperbesar. Kalau pengiriman gagal, modal tidak langsung tutup: alasan gagalnya
-  (mis. pesan dari Sheet) ditampilkan di ringkasan & toast.
-- URUTAN IMPOR: salinan riwayat Binance biasanya descending (terbaru di atas). Sebelum dikirim ke
-  Sheet, semua baris diurutkan ASCENDING memakai timestamp Ditutup yang lengkap (tanggal + jam),
-  bukan cuma tanggalnya. Jadi dalam tanggal yang sama, posisi yang ditutup pagi masuk lebih dulu,
-  yang malam di belakang. Baris manual 5 kolom juga ikut diurutkan ascending.
-  Untuk baris manual yang cuma punya TANGGAL (tanpa jam), urutan asli salinan Binance dibalik:
-  karena salinan descending, baris paling bawah di blok tanggal yang sama dianggap yang paling awal.
-  Contoh: tiga SNDKUSDT Sell 19/11/2026 (1.10, 4.70, 15.11) masuk sebagai 15.11, 4.70, 1.10.
-  Catatan: baris lama yang sudah salah urut di Sheet tidak diubah otomatis — hapus baris itu dulu
-  kalau mau hasil impor yang benar-benar kronologis.
-- Cadangan CSV: ikut membawa kolom Lead (nama lead, bukan foto).
-- Total P&L di hero tetap total SEMUA lead. Filter lead hanya mengubah daftar riwayat
-  dan statistik lanjutan, supaya angka gabungan tidak membingungkan.
 
 Perubahan Sheet (tambahan saja, tidak menggeser yang lama)
 ----------------------------------------------------------
