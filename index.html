@@ -1306,8 +1306,8 @@
         body[data-view="stats"] #tabBar, body[data-view="profil"] #tabBar { display: none !important; }
         body[data-view="stats"] #statsToolbar .adv-head button,
         body[data-view="stats"] .imp-proxy { display: none !important; }  /* Impor lama diganti tombol header */
-        /* HP Statistik (v41), urutan PERSIS:
-           Import massal → Per lead → Kalender → Statistik → Hari baik/buruk → Trade terakhir → Statistik lanjutan.
+        /* HP Statistik (v41, v58), urutan PERSIS:
+           Import massal → Per lead → Kalender → Statistik → Statistik lanjutan → Hari baik/buruk → Trade terakhir.
            Kartu "Lead & sorotan" dipecah jadi tiga bagian supaya bisa diselipkan di sekitar kalender.
            Desktop tetap satu kartu utuh (tidak berubah). */
         body[data-view="stats"] #statsImportHeader { display: block; order: -2; }
@@ -1325,9 +1325,9 @@
         body[data-view="stats"] .side-sec-lead { order: -1; }
         body[data-view="stats"] #calendarCard { order: 0; }
         body[data-view="stats"] #quickStatsCard { order: 1; }
-        body[data-view="stats"] .side-sec-bw { order: 2; }
-        body[data-view="stats"] .side-sec-last { order: 3; }
         body[data-view="stats"] #statsToolbar { order: 4; }
+        body[data-view="stats"] .side-sec-bw { order: 5; }
+        body[data-view="stats"] .side-sec-last { order: 6; }
 
         body[data-view="rekap"] #tabBar, body[data-view="riwayat"] #tabBar { top: env(safe-area-inset-top, 0px) !important; }
 
@@ -7392,6 +7392,9 @@
         const pf = r.pf === null ? '-' : (isFinite(r.pf) ? r.pf.toFixed(2) : '∞');
         const pfCls = r.pf === null ? '' : (r.pf >= 1 ? 'g' : 'r');
         const winPct = Math.max(0, Math.min(100, r.n ? r.w / r.n * 100 : 0));
+        // WebView HP mengabaikan pathLength, jadi dasharray dihitung dari panjang busur asli (r = 66).
+        const gaugeLen = Math.PI * 66;
+        const gaugeFill = gaugeLen * winPct / 100;
         return `<div class="adv-perf">
             <div class="adv-perf-left">
                 <div class="pf-win">
@@ -7409,7 +7412,7 @@
                 <div class="adv-gauge">
                     <svg viewBox="0 0 160 88" aria-hidden="true">
                         <path class="adv-gauge-track" d="M14 78 A66 66 0 0 1 146 78"></path>
-                        <path class="adv-gauge-fill" d="M14 78 A66 66 0 0 1 146 78" pathLength="100" stroke-dasharray="${winPct.toFixed(1)} ${(100 - winPct).toFixed(1)}"${winPct <= 0 ? ' style="display:none"' : ''}></path>
+                        <path class="adv-gauge-fill" d="M14 78 A66 66 0 0 1 146 78" stroke-dasharray="${gaugeFill.toFixed(2)} ${(gaugeLen - gaugeFill).toFixed(2)}"${winPct <= 0 ? ' style="display:none"' : ''}></path>
                     </svg>
                     <div class="adv-gauge-center"><b>${r.n}</b><span>Trades</span></div>
                 </div>
