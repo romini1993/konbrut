@@ -1028,6 +1028,7 @@
         }
         .toast-pill.is-ok  { --t: #34d399; --t-a: rgba(52,211,153,.38);  --t-bg: rgba(52,211,153,.14); }
         .toast-pill.is-err { --t: #fb7185; --t-a: rgba(251,113,133,.38); --t-bg: rgba(251,113,133,.14); }
+        .toast-pill.is-warn { --t: #fbbf24; --t-a: rgba(251,191,36,.38); --t-bg: rgba(251,191,36,.14); }
         .toast-pill.show { opacity: 1; transform: none; }
         .toast-pill.hide { opacity: 0; transform: translateY(28px) scale(.94); transition: transform .35s ease-in, opacity .3s ease; }
         .toast-ic { position: relative; flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: var(--t); background: var(--t-bg); }
@@ -1123,6 +1124,30 @@
     .adv-box .adv-sub { margin-top: 4px; font-size: 10px; line-height: 1.35; color: var(--text-dim); }
     .adv-box .adv-sub .g { color: var(--profit); font-weight: 700; }
     .adv-box .adv-sub .r { color: var(--loss); font-weight: 700; }
+    .adv-perf { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 14px 14px 12px; }
+    .adv-perf .pf-k { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; color: var(--text-dim); }
+    .adv-perf .pf-wr { margin-top: 2px; font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; font-size: 27px; line-height: 1.1; font-weight: 700; letter-spacing: -.01em; color: var(--profit); }
+    .adv-perf .pf-div { height: 0; border-top: 1px dashed rgba(255,255,255,.14); margin: 10px 0 9px; }
+    .adv-perf .pf-pf { margin-top: 1px; font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 700; color: var(--text); }
+    .adv-perf .pf-pf.g { color: var(--profit); }
+    .adv-perf .pf-pf.r { color: var(--loss); }
+    .adv-perf .pf-i { display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; border: 1px solid currentColor; font-size: 8px; font-weight: 700; font-style: normal; line-height: 1; opacity: .7; cursor: help; }
+    .adv-perf .adv-sub { margin-top: 3px; font-size: 9px; line-height: 1.35; color: var(--text-faint); }
+    .adv-perf .adv-sub .g { color: var(--profit); font-weight: 700; }
+    .adv-perf .adv-sub .r { color: var(--loss); font-weight: 700; }
+    .adv-perf-right { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 240px; min-width: 0; justify-self: end; }
+    .adv-gauge { position: relative; width: 100%; max-width: 180px; margin: 0 auto; }
+    .adv-gauge svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .adv-gauge-track { fill: none; stroke: rgba(251,113,133,.85); stroke-width: 8; stroke-linecap: round; }
+    .adv-gauge-fill { fill: none; stroke: var(--profit); stroke-width: 8; stroke-linecap: round; transition: stroke-dasharray .35s var(--g-ease, ease); }
+    .adv-gauge-center { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; pointer-events: none; }
+    .adv-gauge-center b { display: block; font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05; font-weight: 700; color: var(--text); }
+    .adv-gauge-center span { display: block; margin-top: 2px; font-size: 9.5px; color: var(--text-dim); }
+    .adv-wl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 176px; margin: 2px auto 0; text-align: center; }
+    .adv-wl b { display: block; font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; font-size: 14px; line-height: 1.1; font-weight: 700; }
+    .adv-wl b.g { color: var(--profit); }
+    .adv-wl b.r { color: var(--loss); }
+    .adv-wl span { display: block; margin-top: 2px; font-size: 9px; color: var(--text-dim); }
     .adv-empty { grid-column: 1 / -1; text-align: center; font-size: 12px; color: var(--text-faint); padding: 16px 0; }
     #widgetsCol .adv-orig { display: none !important; }
     /* Popup pilih lead di Riwayat: nama panjang (China/Korea/Jepang) tidak boleh kepotong */
@@ -1407,6 +1432,14 @@
     /* ═════════ DESKTOP LEBAR (>= 1024px) ═════════ */
     @media (min-width: 1024px) {
         #advInline { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+        /* Kartu performa (Win Rate + Profit Factor + gauge) memakai seluruh baris: dua metrik di kiri, gauge di kanan */
+        .adv-perf { grid-template-columns: minmax(0, 2fr) minmax(220px, .85fr); gap: 18px 28px; padding: 14px 22px 12px; }
+        .adv-perf-left { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "win ratio" "sub sub"; align-items: start; column-gap: 28px; row-gap: 7px; }
+        .adv-perf .pf-win { grid-area: win; }
+        .adv-perf .pf-ratio { grid-area: ratio; }
+        .adv-perf .pf-div { display: none; }
+        .adv-perf .adv-sub { grid-area: sub; margin-top: 0; font-size: 10px; }
+        .adv-perf-right { justify-self: center; }
 
         /* Statistik desktop: "Lead & sorotan" di kiri bawah (lebar), kalender digeser ke kanan sampai ujung.
            Ukuran kalender sengaja tetap (maks. 760px) supaya kotak tanggalnya tidak berubah. */
@@ -3912,11 +3945,13 @@
         // garis waktu di dasar. Pakai DOM sendiri (bukan SweetAlert) supaya bisa naik dari bawah.
         const TOAST_ICONS = {
             ok:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="tc-ring" cx="12" cy="12" r="9.5" pathLength="1"/><path class="tc-mark" d="M7.8 12.4l2.9 2.9 5.6-6" pathLength="1"/></svg>',
-            err: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="tc-ring" cx="12" cy="12" r="9.5" pathLength="1"/><path class="tc-mark" d="M9 9l6 6M15 9l-6 6" pathLength="1"/></svg>'
+            err: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="tc-ring" cx="12" cy="12" r="9.5" pathLength="1"/><path class="tc-mark" d="M9 9l6 6M15 9l-6 6" pathLength="1"/></svg>',
+            warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="tc-ring" cx="12" cy="12" r="9.5" pathLength="1"/><path class="tc-mark" d="M12 7.4v5.4M12 16.2v.2" pathLength="1"/></svg>'
         };
 
         function showToast(message, type = 'success') {
-            const ok = type === 'success';
+            const kind = type === 'warn' ? 'warn' : (type === 'success' ? 'ok' : 'err');
+            const ok = kind === 'ok';
             let host = document.getElementById('toastHost');
             if (!host) {
                 host = document.createElement('div');
@@ -3928,10 +3963,10 @@
 
             const DUR = 2600;
             const el = document.createElement('div');
-            el.className = 'toast-pill ' + (ok ? 'is-ok' : 'is-err');
-            el.setAttribute('role', ok ? 'status' : 'alert');
+            el.className = 'toast-pill is-' + kind;
+            el.setAttribute('role', kind === 'ok' ? 'status' : 'alert');
             el.style.setProperty('--dur', DUR + 'ms');
-            el.innerHTML = `<span class="toast-ic">${ok ? TOAST_ICONS.ok : TOAST_ICONS.err}</span><span class="toast-msg"></span><span class="toast-bar"></span>`;
+            el.innerHTML = `<span class="toast-ic">${kind === 'ok' ? TOAST_ICONS.ok : (kind === 'warn' ? TOAST_ICONS.warn : TOAST_ICONS.err)}</span><span class="toast-msg"></span><span class="toast-bar"></span>`;
             el.querySelector('.toast-msg').textContent = message;
             host.appendChild(el);
 
@@ -7217,10 +7252,11 @@
             history.back();
         }
 
-        window.addEventListener('popstate', () => {
+        window.addEventListener('popstate', (ev) => {
             if (previewIgnoreNextPop) {
                 previewIgnoreNextPop = false;
                 if (previewPendingPush) { previewPendingPush = false; previewPushState(); }
+                ev.__exitGuardHandled = true;
                 return;
             }
             if (previewHistoryPushed) {
@@ -7228,6 +7264,7 @@
                 closeResultCardModal();
                 closeTradeShareModal();
                 closeDailyShareModal();
+                ev.__exitGuardHandled = true;
             }
         });
 
@@ -7247,11 +7284,11 @@
         }
     </script>
 <!-- FITUR TAMBAHAN: modal statistik lanjutan & impor massal -->
-    <div id="advStatsModal" style="z-index:95" onclick="if(event.target===this) this.classList.add('hidden')" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 hidden">
+    <div id="advStatsModal" style="z-index:95" onclick="if(event.target===this && window.closeAdvStatsModal) window.closeAdvStatsModal()" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 hidden">
         <div class="porto-card w-full max-w-sm p-3.5 rounded-2xl space-y-2 rise-in max-h-[85vh] overflow-y-auto custom-scroll">
             <div class="flex items-center justify-between"><h2 class="section-label">Statistik lanjutan</h2><span id="advStatsNote" class="text-[10px] text-[var(--text-faint)]"></span></div>
             <div id="advStatsBody" class="grid grid-cols-2 gap-2"></div>
-            <button type="button" onclick="document.getElementById('advStatsModal').classList.add('hidden')" class="w-full text-center px-4 py-2.5 rounded-xl bg-[var(--surface-2)] text-slate-400 text-xs font-medium">Tutup</button>
+            <button type="button" onclick="if(window.closeAdvStatsModal) window.closeAdvStatsModal()" class="w-full text-center px-4 py-2.5 rounded-xl bg-[var(--surface-2)] text-slate-400 text-xs font-medium">Tutup</button>
         </div>
     </div>
     <div id="importModal" style="z-index:95" onclick="if(event.target===this && !window.__impBusy && window.closeImportModal) window.closeImportModal()" class="fixed inset-2 sm:inset-0 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 hidden">
@@ -7349,9 +7386,42 @@
             const s = sides[getTradeSide(t)]; s.n++; s.p += p; if (p >= 0) s.w++;
         });
         const pe = Object.entries(pairs).sort((a, b) => b[1] - a[1]);
-        return { n: c.length, w, l, wr: c.length ? Math.round(w / c.length * 100) : 0, gp, gl,
+        return { n: c.length, w, l, wr: c.length ? Math.round(w / c.length * 100) : 0, wr2: c.length ? (w / c.length * 100).toFixed(2) : '0.00', gp, gl,
             pf: gl > 0 ? gp / gl : (gp > 0 ? Infinity : null), avgW: w ? gp / w : 0, avgL: l ? gl / l : 0,
             dd, ddPct, mw, ml, best: pe[0] || null, worst: pe.length ? pe[pe.length - 1] : null, sides, leads };
+    }
+    function perfCard(r) {
+        const pf = r.pf === null ? '-' : (isFinite(r.pf) ? r.pf.toFixed(2) : '∞');
+        const pfCls = r.pf === null ? '' : (r.pf >= 1 ? 'g' : 'r');
+        const winPct = Math.max(0, Math.min(100, r.n ? r.w / r.n * 100 : 0));
+        const winSub = `<div class="adv-sub">Total trade ${r.n} · <span class="g">${r.w} profit</span> - <span class="r">${r.l} loss</span></div>`;
+        return `<div class="adv-perf">
+            <div class="adv-perf-left">
+                <div class="pf-win">
+                    <div class="pf-k">Win Rate</div>
+                    <div class="pf-wr">${r.wr2 || '0.00'}%</div>
+                </div>
+                <div class="pf-div"></div>
+                <div class="pf-ratio">
+                    <div class="pf-k">Profit Factor <span class="pf-i" title="Total profit dibagi total loss">i</span></div>
+                    <div class="pf-pf ${pfCls}">${pf}</div>
+                </div>
+                ${winSub}
+            </div>
+            <div class="adv-perf-right">
+                <div class="adv-gauge">
+                    <svg viewBox="0 0 160 88" aria-hidden="true">
+                        <path class="adv-gauge-track" d="M14 78 A66 66 0 0 1 146 78"></path>
+                        <path class="adv-gauge-fill" d="M14 78 A66 66 0 0 1 146 78" pathLength="100" stroke-dasharray="${winPct.toFixed(1)} ${(100 - winPct).toFixed(1)}"${winPct <= 0 ? ' style="display:none"' : ''}></path>
+                    </svg>
+                    <div class="adv-gauge-center"><b>${r.n}</b><span>Trades</span></div>
+                </div>
+                <div class="adv-wl">
+                    <div><b class="g">${r.w}</b><span>Wins</span></div>
+                    <div><b class="r">${r.l}</b><span>Losses</span></div>
+                </div>
+            </div>
+        </div>`;
     }
     function impDate(s) {
         s = String(s).trim(); const cand = []; let x;
@@ -7956,7 +8026,7 @@
                 }).join('')}
             </div>`;
             const statBlocks = [
-                box('Win rate', r.wr + '%'), box('Profit factor', r.pf === null ? '-' : (isFinite(r.pf) ? r.pf.toFixed(2) : '∞'), r.pf !== null && r.pf >= 1 ? G : R),
+                perfCard(r),
                 box('Rata-rata profit', f2(r.avgW), G), box('Rata-rata loss', r.l ? '-' + r.avgL.toFixed(2) : '-', R),
                 box('Max drawdown', r.dd > 0 ? `-${r.dd.toFixed(2)} (${r.ddPct.toFixed(1)}%)` : '0', r.dd > 0 ? R : ''), box('Streak menang / kalah', `${r.mw} / ${r.ml}`),
                 box('Pair terbaik', r.best ? `${r.best[0]} ${f2(r.best[1])}` : '-', G), box('Pair terburuk', r.worst ? `${r.worst[0]} ${f2(r.worst[1])}` : '-', R),
@@ -8108,7 +8178,7 @@
             if (e.isComposing) return;
             if (e.key === 'Escape') {
                 if (document.querySelector('.flatpickr-calendar.open')) return;           // kalender yang terbuka ditutup oleh kalendernya sendiri
-                if (isOpen('advStatsModal')) { $('advStatsModal').classList.add('hidden'); e.stopImmediatePropagation(); return; }
+                if (isOpen('advStatsModal')) { if (window.closeAdvStatsModal) window.closeAdvStatsModal(); e.stopImmediatePropagation(); return; }
                 if (isOpen('importModal')) { if (!window.__impBusy && window.closeImportModal) window.closeImportModal(); e.stopImmediatePropagation(); return; }
                 if (isOpen('riwayatFilterModal') && typeof window.closeRiwayatFilter === 'function') { window.closeRiwayatFilter(); e.stopImmediatePropagation(); return; }
                 const pop = $('fltDatePop'); if (pop && !pop.classList.contains('hidden')) { pop.classList.add('hidden'); e.stopImmediatePropagation(); }
@@ -8241,6 +8311,7 @@
 
     function setView(v) {
         if (!VIEWS.includes(v)) v = 'home';
+        exitWarnAt = 0;
         view = v;
         body.setAttribute('data-view', v);
         paintNav();
@@ -8491,9 +8562,9 @@
             try { history.back(); } catch (e) { rkIgnorePop = false; rkAfterPop = null; if (cb) cb(); }
         } else if (cb) cb();
     }
-    window.addEventListener('popstate', () => {
-        if (rkIgnorePop) { rkIgnorePop = false; const f = rkAfterPop; rkAfterPop = null; if (f) f(); return; }
-        if (rkPushed) { rkPushed = false; rkPop.classList.add('hidden'); }          // entri sudah dibuang oleh tombol Kembali
+    window.addEventListener('popstate', (ev) => {
+        if (rkIgnorePop) { rkIgnorePop = false; const f = rkAfterPop; rkAfterPop = null; if (f) f(); ev.__exitGuardHandled = true; return; }
+        if (rkPushed) { rkPushed = false; rkPop.classList.add('hidden'); ev.__exitGuardHandled = true; }          // entri sudah dibuang oleh tombol Kembali
     });
     function rkOpen() {
         if (view !== 'rekap') return;
@@ -8641,10 +8712,8 @@
         const box = (k, v, c, sub) => `<div class="adv-box"><div class="k">${k}</div><div class="v ${c || ''}">${v}</div>${sub || ''}</div>`;
         const sd = r.sides;
         const sideTxt = k => sd[k].n ? `${sd[k].n}x · ${Math.round(sd[k].w / sd[k].n * 100)}% · ${f2(sd[k].p)}` : '-';
-        const winSub = `<div class="adv-sub">Total trade ${r.n} · <span class="g">${r.w} profit</span> - <span class="r">${r.l} loss</span></div>`;
         host.innerHTML = r.n ? [
-            box('Win rate', r.wr + '%', '', winSub),
-            box('Profit factor', r.pf === null ? '-' : (isFinite(r.pf) ? r.pf.toFixed(2) : '∞'), r.pf !== null && r.pf >= 1 ? 'g' : 'r'),
+            perfCard(r),
             box('Rata-rata profit', f2(r.avgW), 'g'),
             box('Rata-rata loss', r.l ? '-' + r.avgL.toFixed(2) : '-', 'r'),
             box('Max drawdown', r.dd > 0 ? `-${r.dd.toFixed(2)} (${r.ddPct.toFixed(1)}%)` : '0', r.dd > 0 ? 'r' : ''),
@@ -8962,6 +9031,12 @@
     let sheetPushed = false, sheetIgnorePop = false;
     let calcPushed = false, calcIgnorePop = false;
     let importPushed = false, importIgnorePop = false, importPendingPush = false;
+    // Tombol Kembali di halaman utama (tanpa modal/lembar): peringatan dulu, baru keluar seperti aplikasi Binance.
+    let exitGuardArmed = false, exitWarnAt = 0;
+    const EXIT_WARN_MS = 2500;
+    function armExitGuard() {
+        try { history.pushState({ exitGuard: true }, ''); exitGuardArmed = true; } catch (e) { exitGuardArmed = false; }
+    }
     function pushImportState() {
         if (importPushed) return;
         try { history.pushState({ importModal: true }, ''); importPushed = true; } catch (e) {}
@@ -8971,6 +9046,7 @@
         const lp = $('impLeadPop'); if (lp) lp.classList.add('hidden');
     }
     window.importModalOpened = function () {
+        exitWarnAt = 0;
         // Dibuka dari lembar +: closeFormSheet() sedang membuang entri lembar lewat history.back().
         // Tunggu popstate-nya selesai dulu, baru titip entri riwayat milik modal Impor.
         if (sheetIgnorePop) { importPendingPush = true; return; }
@@ -8989,22 +9065,26 @@
     const calcPageEl = $('calcPage');
     const calcHostEl = $('calcHost');
     let calcShadow = null;
-    window.addEventListener('popstate', () => {
-        if (importIgnorePop) { importIgnorePop = false; return; }
+    window.addEventListener('popstate', (ev) => {
+        if (ev && ev.__exitGuardHandled) { exitWarnAt = 0; return; }
+        if (importIgnorePop) { importIgnorePop = false; exitWarnAt = 0; return; }
         if (importPushed) {                                          // tombol Kembali: tutup modal Impor
             importPushed = false;
             hideImportModal();
+            exitWarnAt = 0;
             return;
         }
-        if (calcIgnorePop) { calcIgnorePop = false; return; }
+        if (calcIgnorePop) { calcIgnorePop = false; exitWarnAt = 0; return; }
         if (calcPushed) {                                           // tombol Kembali: tutup kalkulator
             calcPushed = false;
             if (calcPageEl) calcPageEl.hidden = true;
             body.classList.remove('calc-open');
+            exitWarnAt = 0;
             return;
         }
         if (sheetIgnorePop) {
             sheetIgnorePop = false;
+            exitWarnAt = 0;
             if (importPendingPush) { importPendingPush = false; pushImportState(); }
             return;
         }
@@ -9012,9 +9092,40 @@
             sheetPushed = false;
             body.classList.remove('fab-open');
             if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+            exitWarnAt = 0;
+            return;
         }
+        const advStats = $('advStatsModal');
+        if (advStats && !advStats.classList.contains('hidden')) {    // tombol Kembali: tutup modal Statistik lanjutan
+            advStats.classList.add('hidden');
+            exitWarnAt = 0;
+            armExitGuard();
+            return;
+        }
+        // Tidak ada modal/lembar yang menutupi: Back pertama = peringatan, Back kedua (<= 2,5 detik) = keluar.
+        if (!exitGuardArmed) return;
+        exitGuardArmed = false;
+        const now = Date.now();
+        if (exitWarnAt && now - exitWarnAt <= EXIT_WARN_MS) {
+            exitWarnAt = 0;
+            try { history.back(); } catch (e) {}
+            setTimeout(() => {
+                if (document.visibilityState !== 'visible') return;
+                try { if (navigator.app && typeof navigator.app.exitApp === 'function') navigator.app.exitApp(); else window.close(); } catch (e) {}
+            }, 160);
+            return;
+        }
+        exitWarnAt = now;
+        armExitGuard();
+        showToast('Tekan Kembali sekali lagi untuk keluar', 'warn');
     });
+    window.closeAdvStatsModal = function () {
+        const m = $('advStatsModal'); if (!m || m.classList.contains('hidden')) return;
+        m.classList.add('hidden');
+        exitWarnAt = 0;
+    };
     function openFormSheet() {
+        exitWarnAt = 0;
         if (rkIgnorePop) { rkAfterPop = openFormSheet; return; }          // kalender Rekap sedang menutup: tunggu sampai selesai
         if (rkPushed) { rkClose(openFormSheet); return; }                 // kalender masih terbuka: tutup dulu, lalu buka lembar
         if (!sheetPushed) { try { history.pushState({ addSheet: true }, ''); sheetPushed = true; } catch (e) {} }
@@ -9043,6 +9154,7 @@
     }
     function openCalc() {
         if (!calcPageEl) return;
+        exitWarnAt = 0;
         const wasSheet = body.classList.contains('fab-open');
         const hadSheetEntry = wasSheet && sheetPushed;
         if (wasSheet) {                                     // tutup tampilan lembar; entri riwayat dipakai kalkulator
@@ -9698,6 +9810,7 @@
     };
 
     updateNavAvatar();
+    armExitGuard();
     setView('home');
     // setelah semua gaya selesai dimuat, ukur ulang penanda kuning pil tab supaya pas lebarnya
     const remeasure = () => { if (view === 'home') { try { switchTab(homeTab, true); fitPagerHeight(); } catch (e) {} } };
