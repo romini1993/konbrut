@@ -3979,6 +3979,7 @@
             el.addEventListener('click', dismiss);
             requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
             timer = setTimeout(dismiss, DUR);
+            return el;
         }
 
         function moveTabIndicator(activeBtn, instant) {
@@ -8311,7 +8312,7 @@
 
     function setView(v) {
         if (!VIEWS.includes(v)) v = 'home';
-        exitWarnAt = 0;
+        clearExitWarn();
         view = v;
         body.setAttribute('data-view', v);
         paintNav();
@@ -9032,8 +9033,14 @@
     let calcPushed = false, calcIgnorePop = false;
     let importPushed = false, importIgnorePop = false, importPendingPush = false;
     // Tombol Kembali di halaman utama (tanpa modal/lembar): peringatan dulu, baru keluar seperti aplikasi Binance.
-    let exitGuardArmed = false, exitWarnAt = 0;
-    const EXIT_WARN_MS = 2500;
+    // Izin keluar hanya berlaku selama popup peringatan masih tampil; kalau popup hilang, harus 2x lagi.
+    let exitGuardArmed = false, exitWarnEl = null;
+    function exitWarnActive() { return !!(exitWarnEl && exitWarnEl.isConnected && !exitWarnEl.classList.contains('hide')); }
+    function clearExitWarn() {
+        const el = exitWarnEl;
+        exitWarnEl = null;
+        if (el && el.isConnected && !el.classList.contains('hide')) el.click();   // tutup popup lebih awal
+    }
     function armExitGuard() {
         try { history.pushState({ exitGuard: true }, ''); exitGuardArmed = true; } catch (e) { exitGuardArmed = false; }
     }
@@ -9046,7 +9053,7 @@
         const lp = $('impLeadPop'); if (lp) lp.classList.add('hidden');
     }
     window.importModalOpened = function () {
-        exitWarnAt = 0;
+        clearExitWarn();
         // Dibuka dari lembar +: closeFormSheet() sedang membuang entri lembar lewat history.back().
         // Tunggu popstate-nya selesai dulu, baru titip entri riwayat milik modal Impor.
         if (sheetIgnorePop) { importPendingPush = true; return; }
@@ -9066,25 +9073,25 @@
     const calcHostEl = $('calcHost');
     let calcShadow = null;
     window.addEventListener('popstate', (ev) => {
-        if (ev && ev.__exitGuardHandled) { exitWarnAt = 0; return; }
-        if (importIgnorePop) { importIgnorePop = false; exitWarnAt = 0; return; }
+        if (ev && ev.__exitGuardHandled) { clearExitWarn(); return; }
+        if (importIgnorePop) { importIgnorePop = false; clearExitWarn(); return; }
         if (importPushed) {                                          // tombol Kembali: tutup modal Impor
             importPushed = false;
             hideImportModal();
-            exitWarnAt = 0;
+            clearExitWarn();
             return;
         }
-        if (calcIgnorePop) { calcIgnorePop = false; exitWarnAt = 0; return; }
+        if (calcIgnorePop) { calcIgnorePop = false; clearExitWarn(); return; }
         if (calcPushed) {                                           // tombol Kembali: tutup kalkulator
             calcPushed = false;
             if (calcPageEl) calcPageEl.hidden = true;
             body.classList.remove('calc-open');
-            exitWarnAt = 0;
+            clearExitWarn();
             return;
         }
         if (sheetIgnorePop) {
             sheetIgnorePop = false;
-            exitWarnAt = 0;
+            clearExitWarn();
             if (importPendingPush) { importPendingPush = false; pushImportState(); }
             return;
         }
@@ -9092,22 +9099,22 @@
             sheetPushed = false;
             body.classList.remove('fab-open');
             if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-            exitWarnAt = 0;
+            clearExitWarn();
             return;
         }
         const advStats = $('advStatsModal');
         if (advStats && !advStats.classList.contains('hidden')) {    // tombol Kembali: tutup modal Statistik lanjutan
             advStats.classList.add('hidden');
-            exitWarnAt = 0;
+            clearExitWarn();
             armExitGuard();
             return;
         }
-        // Tidak ada modal/lembar yang menutupi: Back pertama = peringatan, Back kedua (<= 2,5 detik) = keluar.
+        // Tidak ada modal/lembar yang menutupi: keluar hanya kalau popup peringatan masih tampil.
+        // Kalau popup sudah hilang/ditutup (habis waktu / diketuk), Back berikutnya memunculkan popup lagi.
         if (!exitGuardArmed) return;
         exitGuardArmed = false;
-        const now = Date.now();
-        if (exitWarnAt && now - exitWarnAt <= EXIT_WARN_MS) {
-            exitWarnAt = 0;
+        if (exitWarnActive()) {
+            clearExitWarn();
             try { history.back(); } catch (e) {}
             setTimeout(() => {
                 if (document.visibilityState !== 'visible') return;
@@ -9115,17 +9122,16 @@
             }, 160);
             return;
         }
-        exitWarnAt = now;
         armExitGuard();
-        showToast('Tekan Kembali sekali lagi untuk keluar', 'warn');
+        exitWarnEl = showToast('Tekan Kembali sekali lagi untuk keluar', 'warn');
     });
     window.closeAdvStatsModal = function () {
         const m = $('advStatsModal'); if (!m || m.classList.contains('hidden')) return;
         m.classList.add('hidden');
-        exitWarnAt = 0;
+        clearExitWarn();
     };
     function openFormSheet() {
-        exitWarnAt = 0;
+        clearExitWarn();
         if (rkIgnorePop) { rkAfterPop = openFormSheet; return; }          // kalender Rekap sedang menutup: tunggu sampai selesai
         if (rkPushed) { rkClose(openFormSheet); return; }                 // kalender masih terbuka: tutup dulu, lalu buka lembar
         if (!sheetPushed) { try { history.pushState({ addSheet: true }, ''); sheetPushed = true; } catch (e) {} }
@@ -9154,7 +9160,7 @@
     }
     function openCalc() {
         if (!calcPageEl) return;
-        exitWarnAt = 0;
+        clearExitWarn();
         const wasSheet = body.classList.contains('fab-open');
         const hadSheetEntry = wasSheet && sheetPushed;
         if (wasSheet) {                                     // tutup tampilan lembar; entri riwayat dipakai kalkulator

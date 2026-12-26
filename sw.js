@@ -1,6 +1,6 @@
 // Naikkan versi ini SETIAP kali kamu deploy perubahan (v2, v3, v4, ...)
 // Ini yang memaksa browser membuang cache lama dan ambil aset baru.
-const CACHE_VERSION = 'trade-app-v58-stats-bottom-gauge-mobile';
+const CACHE_VERSION = 'trade-app-v59-back-exit-popup';
 const STATIC_ASSETS = ['./', './index.html', './shortcut-url.js', './manifest.json', './icon-64.png', './icon-180.png', './icon-192.png', './icon-512.png', './fonts/BinancePlex-Regular.woff2', './fonts/BinancePlex-Medium.woff2', './fonts/BinancePlex-SemiBold.woff2', './fonts/BinancePlex-Bold.woff2', './fonts/BinancePlex-Black.woff2'];
 
 // Library dari CDN yang dipakai aplikasi (Tailwind, flatpickr, SweetAlert, font).

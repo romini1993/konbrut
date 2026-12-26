@@ -4,7 +4,7 @@ PATCH: DATA PER LEAD (trader yang diikuti)
 File hasil patch ada di folder ini:
 - code.gs       -> ganti isi Code.gs di Apps Script
 - index.html    -> ganti index.html di repo GitHub
-- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v58-stats-bottom-gauge-mobile)
+- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v59-back-exit-popup)
 - fonts/        -> folder font BinancePlex untuk kartu PnL (Share PNL / Kartu Hasil).
   WAJIB ikut di-push, letaknya satu folder dengan index.html.
 - manifest.json   -> ganti manifest.json di repo GitHub (nama/short_name + icon lokal 192/512).
@@ -36,7 +36,7 @@ Langkah pasang
 3. Apps Script -> Terapkan -> Kelola deployment -> pensil -> Versi: Versi baru -> Terapkan.
    Link /exec tidak berubah, jadi Database.js tidak perlu diedit.
 4. Push index.html dan sw.js ke GitHub (repo romini1993/konbrut).
-5. Buka aplikasi. Service worker v58 akan membuang cache lama otomatis.
+5. Buka aplikasi. Service worker v59 akan membuang cache lama otomatis.
 
 PENTING untuk fitur ambil dari link
 -----------------------------------
@@ -285,6 +285,12 @@ Yang berubah di aplikasi
   * Gauge Win Rate di kartu performa tidak lagi memakai pathLength (diabaikan WebView HP);
     dasharray dihitung dari panjang busur asli (π × 66) supaya hijau di kiri dan merah di kanan.
 
+- v59: tombol Kembali di halaman utama sekarang terikat ke popup peringatan:
+  * Selama popup "Tekan Kembali sekali lagi untuk keluar" masih tampil, tekan Kembali sekali
+    lagi untuk keluar aplikasi.
+  * Kalau popup sudah hilang (habis waktunya atau ditutup dengan diketuk), tekan Kembali
+    berikutnya memunculkan popup lagi, jadi harus tekan 2x lagi untuk keluar.
+
 Perubahan Sheet (tambahan saja, tidak menggeser yang lama)
 ----------------------------------------------------------
 Kolom A-N tetap seperti sebelumnya. Kolom baru:
@@ -309,7 +315,7 @@ Ganti ikon aplikasi
    icon-64.png untuk favicon tab, icon-180.png untuk apple-touch-icon iOS.
 3. manifest.json memakai icon-192.png ("any") dan icon-512.png ("any maskable").
    Jangan pakai URL CDN /128/ lalu diklaim 512x512 — hasilnya buram dan bisa gagal install.
-4. Push juga sw.js (v58-stats-bottom-gauge-mobile) supaya cache lama dibuang.
+4. Push juga sw.js (v59-back-exit-popup) supaya cache lama dibuang.
 5. Nama di bawah icon diatur lewat "short_name"; warna status bar lewat "theme_color".
 
 Pintasan Profil (Binance & Sheet)
