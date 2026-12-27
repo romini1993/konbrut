@@ -1124,6 +1124,19 @@
     .adv-box .adv-sub { margin-top: 4px; font-size: 10px; line-height: 1.35; color: var(--text-dim); }
     .adv-box .adv-sub .g { color: var(--profit); font-weight: 700; }
     .adv-box .adv-sub .r { color: var(--loss); font-weight: 700; }
+    button.adv-box { width: 100%; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s ease, transform .12s ease; }
+    button.adv-box:active { transform: scale(.98); }
+    .adv-perf button[data-stat] { appearance: none; -webkit-appearance: none; display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .adv-perf button[data-stat]:active { opacity: .72; }
+    .adv-perf-right[data-stat] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .adv-perf-right[data-stat]:active { opacity: .72; }
+    @media (hover: hover) {
+        button.adv-box:hover { background: rgba(255,255,255,.035); }
+        .adv-perf button[data-stat]:hover, .adv-perf-right[data-stat]:hover { opacity: .85; }
+    }
+    #statInfoModal .porto-card { border: 1px solid var(--border); box-shadow: 0 24px 70px rgba(0,0,0,.6); }
+    #statInfoModal .stat-info-body { font-size: 12px; line-height: 1.65; color: var(--text-dim); white-space: pre-line; }
+    #statInfoModal .stat-info-x { flex: none; }
     .adv-perf { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 14px 14px 12px; }
     .adv-perf .pf-k { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; color: var(--text-dim); }
     .adv-perf .pf-wr { margin-top: 2px; font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; font-size: 27px; line-height: 1.1; font-weight: 700; letter-spacing: -.01em; color: var(--profit); }
@@ -1132,7 +1145,6 @@
     .adv-perf .pf-pf.g { color: var(--profit); }
     .adv-perf .pf-pf.r { color: var(--loss); }
     .adv-perf .pf-i { display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; border: 1px solid currentColor; font-size: 8px; font-weight: 700; font-style: normal; line-height: 1; opacity: .7; cursor: help; }
-    .adv-perf .pf-desc { margin-top: 3px; font-size: 9px; line-height: 1.35; color: var(--text-faint); }
     .adv-perf-right { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 240px; min-width: 0; justify-self: end; }
     .adv-gauge { position: relative; width: 100%; max-width: 180px; margin: 0 auto; }
     .adv-gauge svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -1436,7 +1448,6 @@
         .adv-perf .pf-win { grid-area: win; }
         .adv-perf .pf-ratio { grid-area: ratio; }
         .adv-perf .pf-div { display: none; }
-        .adv-perf .pf-desc { font-size: 10px; }
         .adv-perf-right { justify-self: center; }
 
         /* Statistik desktop: "Lead & sorotan" di kiri bawah (lebar), kalender digeser ke kanan sampai ujung.
@@ -1549,6 +1560,8 @@
     #fltDatePop .flatpickr-day.prevMonthDay,
     #fltDatePop .flatpickr-day.nextMonthDay { background: transparent; opacity: .35; }
     #fltDatePop .flatpickr-day.flatpickr-disabled { background: transparent; opacity: .18; }
+    #fltDatePop .flatpickr-day.flt-day-profit { background: rgba(52,211,153,.22); border-color: rgba(52,211,153,.45); color: #a7f3d0; }
+    #fltDatePop .flatpickr-day.flt-day-loss { background: rgba(251,113,133,.22); border-color: rgba(251,113,133,.45); color: #fecdd3; }
     #fltDatePop .flatpickr-day.startRange, #fltDatePop .flatpickr-day.endRange, #fltDatePop .flatpickr-day.startRange:hover, #fltDatePop .flatpickr-day.endRange:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
     #fltDatePop .flatpickr-day.inRange { background: rgba(89, 96, 229, .28); border-color: transparent; color: var(--text); box-shadow: none; }
     #fltDatePop .flatpickr-days { touch-action: pan-y; }
@@ -7309,6 +7322,19 @@
         }
     </script>
 <!-- FITUR TAMBAHAN: modal statistik lanjutan & impor massal -->
+    <div id="statInfoModal" style="z-index:96" onclick="if(event.target===this && window.closeStatInfo) window.closeStatInfo()" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 hidden">
+        <div class="porto-card w-full max-w-sm p-4 sm:p-5 rounded-2xl space-y-3 rise-in" role="dialog" aria-modal="true" aria-labelledby="statInfoTitle">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="section-dot"></span>
+                    <h2 id="statInfoTitle" class="section-label"></h2>
+                </div>
+                <button type="button" class="rk-x stat-info-x" onclick="if(window.closeStatInfo) window.closeStatInfo()" aria-label="Tutup penjelasan">&times;</button>
+            </div>
+            <p id="statInfoBody" class="stat-info-body"></p>
+            <button type="button" onclick="if(window.closeStatInfo) window.closeStatInfo()" class="w-full text-center px-4 py-2.5 rounded-xl bg-[var(--surface-2)] text-slate-400 text-xs font-medium">Tutup</button>
+        </div>
+    </div>
     <div id="advStatsModal" style="z-index:95" onclick="if(event.target===this && window.closeAdvStatsModal) window.closeAdvStatsModal()" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 hidden">
         <div class="porto-card w-full max-w-sm p-3.5 rounded-2xl space-y-2 rise-in max-h-[85vh] overflow-y-auto custom-scroll">
             <div class="flex items-center justify-between"><h2 class="section-label">Statistik lanjutan</h2><span id="advStatsNote" class="text-[10px] text-[var(--text-faint)]"></span></div>
@@ -7424,18 +7450,17 @@
         const gaugeFill = gaugeLen * winPct / 100;
         return `<div class="adv-perf">
             <div class="adv-perf-left">
-                <div class="pf-win">
+                <button type="button" class="pf-win" data-stat="winrate" aria-label="Penjelasan Win Rate">
                     <div class="pf-k">Win Rate</div>
                     <div class="pf-wr">${r.wr2 || '0.00'}%</div>
-                </div>
+                </button>
                 <div class="pf-div"></div>
-                <div class="pf-ratio">
+                <button type="button" class="pf-ratio" data-stat="pf" aria-label="Penjelasan Profit Factor">
                     <div class="pf-k">Profit Factor <span class="pf-i" title="Profit Factor = total profit dibagi total loss. Di atas 1 berarti total profit lebih besar daripada total loss.">i</span></div>
                     <div class="pf-pf ${pfCls}">${pf}</div>
-                    <div class="pf-desc">Total profit ÷ total loss</div>
-                </div>
+                </button>
             </div>
-            <div class="adv-perf-right">
+            <div class="adv-perf-right" data-stat="trades" role="button" tabindex="0" aria-label="Penjelasan ringkasan trade">
                 <div class="adv-gauge">
                     <svg viewBox="0 0 160 88" aria-hidden="true">
                         <path class="adv-gauge-track" d="M14 78 A66 66 0 0 1 146 78"></path>
@@ -7941,6 +7966,44 @@
         const fltPad = n => String(n).padStart(2, '0');
         const fltIso = d => d.getFullYear() + '-' + fltPad(d.getMonth() + 1) + '-' + fltPad(d.getDate());
         const fltDMY = s => { const p = String(s || '').split('-'); return p.length === 3 ? fltPad(+p[2]) + '/' + fltPad(+p[1]) + '/' + p[0] : ''; };
+        // Warna tiap tanggal kalender filter Riwayat sesuai total P&L hari itu (tanggal Closed).
+        let fltDayPnl = {};
+        function refreshFltDayPnl() {
+            const map = {};
+            const arr = (cachedGlobalResponse && cachedGlobalResponse.history) || [];
+            arr.forEach(item => {
+                const d = parseClosedDate(item && item.closed);
+                if (!d) return;
+                const k = fltIso(d);
+                map[k] = (map[k] || 0) + (parseFloat(item.pnl) || 0);
+            });
+            fltDayPnl = map;
+            return map;
+        }
+        function paintFltDayCell(el, d) {
+            if (!el) return;
+            el.classList.remove('flt-day-profit', 'flt-day-loss');
+            if (!d || el.classList.contains('prevMonthDay') || el.classList.contains('nextMonthDay')) return;
+            const v = fltDayPnl[fltIso(d)];
+            if (typeof v !== 'number' || v === 0) return;
+            el.classList.add(v > 0 ? 'flt-day-profit' : 'flt-day-loss');
+        }
+        function paintFltDateColors() {
+            const pop = $('fltDatePop');
+            if (!pop || pop.classList.contains('hidden')) return;
+            const days = pop.querySelector('.flatpickr-days');
+            if (!days) return;
+            refreshFltDayPnl();
+            days.querySelectorAll('.flatpickr-day').forEach(d => {
+                let dt = d.dateObj;
+                if (!dt && !d.classList.contains('prevMonthDay') && !d.classList.contains('nextMonthDay') && fltFp) {
+                    const day = parseInt(String(d.textContent || '').trim(), 10);
+                    if (day > 0) dt = new Date(fltFp.currentYear, fltFp.currentMonth, day);
+                }
+                paintFltDayCell(d, dt);
+            });
+        }
+        window.paintFltDateColors = paintFltDateColors;
         function paintFltDate() {
             const lbl = $('fltDateLabel'); if (!lbl) return;
             lbl.textContent = !F.from ? 'Semua tanggal'
@@ -7976,7 +8039,11 @@
             const pop = $('fltDatePop');
             const days = pop ? pop.querySelector('.flatpickr-days') : null;
             if (!days) return;
-            days.querySelectorAll('.flatpickr-day').forEach((d, i) => d.style.setProperty('--i', i));
+            refreshFltDayPnl();
+            days.querySelectorAll('.flatpickr-day').forEach((d, i) => {
+                d.style.setProperty('--i', i);
+                paintFltDayCell(d, d.dateObj);
+            });
             // Sel muncul berurutan hanya saat buka kalender / ganti bulan, bukan tiap pilih tanggal.
             days.classList.remove('ft-cal-pop');
             void days.offsetWidth;
@@ -8007,6 +8074,7 @@
             if (pop.classList.contains('hidden')) return;
             if (fltFp) { paintFltMonth(0); try { fitPagerHeight(); } catch (err) {} return; }
             if (typeof flatpickr !== 'function') { pop.classList.add('hidden'); showToast('Kalender tidak termuat, coba muat ulang halaman', 'error'); return; }
+            refreshFltDayPnl();
             fltFp = flatpickr($('fltCal'), {
                 mode: 'range', inline: true, dateFormat: 'Y-m-d', disableMobile: true,
                 locale: {
@@ -8209,6 +8277,7 @@
             if (e.isComposing) return;
             if (e.key === 'Escape') {
                 if (document.querySelector('.flatpickr-calendar.open')) return;           // kalender yang terbuka ditutup oleh kalendernya sendiri
+                if (isOpen('statInfoModal')) { e.preventDefault(); if (window.closeStatInfo) window.closeStatInfo(); e.stopImmediatePropagation(); return; }
                 if (isOpen('advStatsModal')) { e.preventDefault(); if (window.closeAdvStatsModal) window.closeAdvStatsModal(); e.stopImmediatePropagation(); return; }
                 if (isOpen('importModal')) { if (!window.__impBusy && window.closeImportModal) window.closeImportModal(); e.stopImmediatePropagation(); return; }
                 if (isOpen('riwayatFilterModal') && typeof window.closeRiwayatFilter === 'function') { e.preventDefault(); window.closeRiwayatFilter(); e.stopImmediatePropagation(); return; }
@@ -8739,26 +8808,112 @@
         });
     }
 
+    // Penjelasan tiap kolom statistik di HP (modal lembut; ikut ditutup tombol Back/Esc).
+    const STAT_INFO = {
+        winrate: {
+            title: 'Win Rate',
+            body: 'Persentase trade yang menang dari total semua trade. Rumusnya: jumlah trade profit ÷ total trade × 100%. Semakin tinggi win rate, semakin sering trade elu menang.'
+        },
+        pf: {
+            title: 'Profit Factor (PF)',
+            body: 'Perbandingan antara total semua profit dibagi total semua loss. Fungsinya buat ngukur seberapa efisien strategi elu. Kalau PF di bawah 1, artinya elu rugi. PF 1 itu impas (BEP). Di atas 1 artinya profit (biasanya 1,5 – 2 ke atas udah oke banget).'
+        },
+        trades: {
+            title: 'Total Trade, Wins & Losses',
+            body: 'Jumlah semua trade yang sudah ditutup, lalu berapa yang menang (Wins) dan berapa yang kalah (Losses). Gauge di belakangnya menunjukkan porsi kemenangan (Win Rate).'
+        },
+        avgprofit: {
+            title: 'Rata-rata Profit (Average Profit)',
+            body: 'Nominal rata-rata cuan yang elu dapet setiap kali trade elu menang. Rumusnya: total semua profit dibagi jumlah trade yang profit.'
+        },
+        avgloss: {
+            title: 'Rata-rata Loss (Average Loss)',
+            body: 'Nominal rata-rata rugi yang elu telan setiap kali trade elu kalah. Rumusnya: total semua loss dibagi jumlah trade yang loss. Tip: Idealnya jangan sampai rata-rata loss jauh lebih gede dari rata-rata profit (kecuali win rate elu tinggi banget).'
+        },
+        mdd: {
+            title: 'MDD (Max Drawdown)',
+            body: 'Penurunan modal paling parah dari titik puncak (tertinggi) ke titik lembah (terendah) sebelum modal elu balik naik lagi. Angka ini nunjukin seberapa gede risiko terburuk yang pernah dialamin akun elu. Semakin kecil MDD, semakin aman dan tahan banting strateginya.'
+        },
+        streak: {
+            title: 'Streak Menang / Kalah',
+            body: 'Rangkaian trade berturut-turut yang menang atau kalah tanpa diselingi hasil sebaliknya. Angka kiri = streak menang terpanjang, angka kanan = streak kalah terpanjang.'
+        },
+        best: {
+            title: 'Pair Terbaik',
+            body: 'Pair dengan total P&L paling besar dari semua trade elu. Angka di sampingnya adalah total profit bersih yang didapat dari pair tersebut.'
+        },
+        worst: {
+            title: 'Pair Terburuk',
+            body: 'Pair dengan total P&L paling kecil (paling rugi) dari semua trade elu. Angka di sampingnya adalah total rugi bersih dari pair tersebut.'
+        },
+        buy: {
+            title: 'Buy',
+            body: 'Ringkasan semua trade Buy: jumlah trade · Win Rate · total P&L. Total P&L hijau berarti untung, merah berarti rugi.'
+        },
+        sell: {
+            title: 'Sell',
+            body: 'Ringkasan semua trade Sell: jumlah trade · Win Rate · total P&L. Total P&L hijau berarti untung, merah berarti rugi.'
+        }
+    };
+    function openStatInfo(key) {
+        const info = STAT_INFO[key], m = $('statInfoModal');
+        if (!info || !m) return;
+        const title = $('statInfoTitle'), body = $('statInfoBody');
+        if (title) title.textContent = info.title;
+        if (body) body.textContent = info.body;
+        m.dataset.stat = key;
+        clearExitWarn();
+        m.classList.remove('hidden');
+        syncRootExitWatcher();
+    }
+    function closeStatInfo() {
+        const m = $('statInfoModal');
+        if (!m || m.classList.contains('hidden')) return;
+        m.classList.add('hidden');
+        clearExitWarn();
+    }
+    window.openStatInfo = openStatInfo;
+    window.closeStatInfo = closeStatInfo;
+    function bindStatInfo(hostId) {
+        const host = $(hostId); if (!host) return;
+        host.addEventListener('click', e => {
+            const el = e.target && e.target.closest ? e.target.closest('[data-stat]') : null;
+            if (!el || !host.contains(el)) return;
+            e.preventDefault();
+            openStatInfo(el.dataset.stat);
+        });
+        host.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const el = e.target && e.target.closest ? e.target.closest('[data-stat]') : null;
+            if (!el || !host.contains(el) || el.tagName === 'BUTTON' || el.tagName === 'A') return;
+            e.preventDefault();
+            openStatInfo(el.dataset.stat);
+        });
+    }
+    bindStatInfo('advInline');
+    bindStatInfo('advStatsBody');
+
     // Statistik lanjutan: tampil langsung di halaman Statistik (semua trade), diperbarui otomatis saat data berubah
     function renderAdvInline() {
         renderStatsSide();
+        if (typeof window.paintFltDateColors === 'function') window.paintFltDateColors();
         const host = $('advInline'); if (!host || typeof advStats !== 'function') return;
         let arr = []; try { arr = (cachedGlobalResponse && cachedGlobalResponse.history) || []; } catch (e) {}
         const r = advStats(arr);
         const f2 = v => (v >= 0 ? '+' : '') + v.toFixed(2);
-        const box = (k, v, c, sub) => `<div class="adv-box"><div class="k">${k}</div><div class="v ${c || ''}">${v}</div>${sub || ''}</div>`;
+        const box = (key, k, v, c, sub) => `<button type="button" class="adv-box" data-stat="${key}" aria-label="Penjelasan ${k}"><div class="k">${k}</div><div class="v ${c || ''}">${v}</div>${sub || ''}</button>`;
         const sd = r.sides;
         const sideTxt = k => sd[k].n ? `${sd[k].n}x · ${Math.round(sd[k].w / sd[k].n * 100)}% · ${f2(sd[k].p)}` : '-';
         host.innerHTML = r.n ? [
             perfCard(r),
-            box('Rata-rata profit', f2(r.avgW), 'g'),
-            box('Rata-rata loss', r.l ? '-' + r.avgL.toFixed(2) : '-', 'r'),
-            box('Max drawdown', r.dd > 0 ? `-${r.dd.toFixed(2)} (${r.ddPct.toFixed(1)}%)` : '0', r.dd > 0 ? 'r' : ''),
-            box('Streak menang / kalah', `${r.mw} / ${r.ml}`),
-            box('Pair terbaik', r.best ? `${r.best[0]} ${f2(r.best[1])}` : '-', 'g'),
-            box('Pair terburuk', r.worst ? `${r.worst[0]} ${f2(r.worst[1])}` : '-', 'r'),
-            box('Buy (jumlah · win · total)', sideTxt('Buy')),
-            box('Sell (jumlah · win · total)', sideTxt('Sell'))
+            box('avgprofit', 'Rata-rata profit', f2(r.avgW), 'g'),
+            box('avgloss', 'Rata-rata loss', r.l ? '-' + r.avgL.toFixed(2) : '-', 'r'),
+            box('mdd', 'Max drawdown', r.dd > 0 ? `-${r.dd.toFixed(2)} (${r.ddPct.toFixed(1)}%)` : '0', r.dd > 0 ? 'r' : ''),
+            box('streak', 'Streak menang / kalah', `${r.mw} / ${r.ml}`),
+            box('best', 'Pair terbaik', r.best ? `${r.best[0]} ${f2(r.best[1])}` : '-', 'g'),
+            box('worst', 'Pair terburuk', r.worst ? `${r.worst[0]} ${f2(r.worst[1])}` : '-', 'r'),
+            box('buy', 'Buy (jumlah · win · total)', sideTxt('Buy')),
+            box('sell', 'Sell (jumlah · win · total)', sideTxt('Sell'))
         ].join('') : '<div class="adv-empty">Belum ada trade.</div>';
     }
     let advRaf = 0;
@@ -8774,7 +8929,7 @@
         return w ? Array.from(w.querySelectorAll('button')).find(b => b.textContent.trim() === txt) : null;
     }
     origBtn('Lanjutan');
-    document.querySelectorAll('#statsToolbar button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#statsToolbar button[data-proxy]').forEach(b => b.addEventListener('click', () => {
         const o = origBtn(b.dataset.proxy);
         if (o) o.click(); else showToast('Fitur belum termuat, coba lagi sebentar', 'error');
     }));
@@ -9143,6 +9298,10 @@
         }
         if (document.querySelector('.profile-menu')) {
             try { if (typeof window.closeProfileMenu === 'function') window.closeProfileMenu(); else document.querySelectorAll('.profile-menu, .profile-menu-backdrop').forEach(el => el.remove()); } catch (e) {}
+            return true;
+        }
+        if (visEl('statInfoModal')) {
+            if (typeof window.closeStatInfo === 'function') window.closeStatInfo(); else $('statInfoModal').classList.add('hidden');
             return true;
         }
         if (visEl('advStatsModal')) {
