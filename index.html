@@ -3347,6 +3347,7 @@
         }
         function bukaLeadEditUI(id) {
             const m = document.getElementById('leadEditModal'); if (!m) return;
+            if (typeof window.clearRootExitWarn === 'function') window.clearRootExitWarn();
             const info = leadInfo(id);
             const lbl = document.getElementById('leadEditNamaLabel');
             if (lbl) lbl.textContent = info.nama;
@@ -3947,7 +3948,7 @@
             warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="tc-ring" cx="12" cy="12" r="9.5" pathLength="1"/><path class="tc-mark" d="M12 7.4v5.4M12 16.2v.2" pathLength="1"/></svg>'
         };
 
-        function showToast(message, type = 'success') {
+        function showToast(message, type = 'success', onDismiss) {
             const kind = type === 'warn' ? 'warn' : (type === 'success' ? 'ok' : 'err');
             const ok = kind === 'ok';
             let host = document.getElementById('toastHost');
@@ -3957,7 +3958,11 @@
                 host.setAttribute('aria-live', 'polite');
                 document.body.appendChild(host);
             }
-            while (host.children.length >= 3) host.firstElementChild.remove();
+            while (host.children.length >= 3) {
+                const first = host.firstElementChild;
+                if (typeof first._toastDismiss === 'function') { try { first._toastDismiss(); } catch (e) {} }
+                first.remove();
+            }
 
             const DUR = 2600;
             const el = document.createElement('div');
@@ -3968,14 +3973,17 @@
             el.querySelector('.toast-msg').textContent = message;
             host.appendChild(el);
 
-            let timer = null;
+            let timer = null, gone = false;
             const dismiss = () => {
                 clearTimeout(timer);
-                if (!el.isConnected || el.classList.contains('hide')) return;
+                if (gone || !el.isConnected || el.classList.contains('hide')) return;
+                gone = true;
                 el.classList.remove('show');
                 el.classList.add('hide');
                 setTimeout(() => el.remove(), 380);
+                if (typeof onDismiss === 'function') { try { onDismiss(); } catch (e) {} }
             };
+            el._toastDismiss = dismiss;
             el.addEventListener('click', dismiss);
             requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
             timer = setTimeout(dismiss, DUR);
@@ -4355,6 +4363,7 @@
         function mkEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
         // o: { title, desc, danger, fields:[{id,label,type,value,placeholder,autocomplete,max}], okText, extra(node), onConfirm(vals, api) }
         function showDialog(o) {
+            if (typeof window.clearRootExitWarn === 'function') window.clearRootExitWarn();
             closeDialog();
             const back = mkEl('div', 'dlg-backdrop');
             const card = mkEl('div', 'dlg'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
@@ -4397,7 +4406,7 @@
             const first = Object.values(inputs)[0]; if (first) setTimeout(() => first.focus(), 60);
             return api;
         }
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDialog(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (document.querySelector('.dlg-backdrop')) e.preventDefault(); closeDialog(); } });
 
         async function acctCall(payload) {
             let r;
@@ -4502,6 +4511,7 @@
         // ── Menu akun (ketuk bulatan profil) ──
         function openAccountMenu(anchor) {
             if (!SESSION || !ACTIVE_PROFILE) return;
+            if (typeof window.clearRootExitWarn === 'function') window.clearRootExitWarn();
             if (document.querySelector('.profile-menu')) { closeProfileMenu(); return; }
             const back = mkEl('div', 'profile-menu-backdrop'); back.addEventListener('click', closeProfileMenu);
             const menu = mkEl('div', 'profile-menu'); menu.setAttribute('role', 'menu');
@@ -4646,6 +4656,7 @@
 
         // ── Crop foto: geser, cubit / roda mouse / slider untuk zoom ──
         function openCropper(file) {
+            if (typeof window.clearRootExitWarn === 'function') window.clearRootExitWarn();
             return new Promise((resolve) => {
                 const objUrl = URL.createObjectURL(file);
                 const img = new Image();
@@ -4719,7 +4730,7 @@
                     slider.addEventListener('input', () => setScale(minS * parseFloat(slider.value), S / 2, S / 2));
 
                     const finish = (val) => { document.removeEventListener('keydown', onKey, true); back.remove(); resolve(val); };
-                    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); finish(null); } };
+                    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(null); } };
                     document.addEventListener('keydown', onKey, true);
                     cancel.addEventListener('click', () => finish(null));
                     ok.addEventListener('click', () => {
@@ -4833,6 +4844,7 @@
         function openProfileMenu(anchor) {
             if (ACCOUNT_MODE) { openAccountMenu(anchor); return; }
             if (PROFILES.length < 2) return;
+            if (typeof window.clearRootExitWarn === 'function') window.clearRootExitWarn();
             if (document.querySelector('.profile-menu')) { closeProfileMenu(); return; }
             const back = document.createElement('div');
             back.className = 'profile-menu-backdrop';
@@ -4906,7 +4918,7 @@
             if (u.searchParams.has('p')) { u.searchParams.delete('p'); location.replace(u.toString()); }
             else location.reload();
         }
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeProfileMenu(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (document.querySelector('.profile-menu')) e.preventDefault(); closeProfileMenu(); } });
 
         // ─────────── Cache data: tampil secepat mungkin, jangan sampai hilang ───────────
         // Cache dihapus HANYA kalau link Sheet benar-benar berganti. Kalau API_URL kebetulan kosong
@@ -5267,6 +5279,7 @@
         // Dipanggil dari long-press: buka action sheet (Edit / Hapus), bukan langsung hapus
         function handleHapus(no) {
             selectedNoForAction = no;
+            if (typeof window.clearRootExitWarn === 'function') window.clearRootExitWarn();
             document.getElementById('actionModal').classList.remove('hidden');
         }
 
@@ -5276,6 +5289,7 @@
 
         document.getElementById('actionDeleteBtn').onclick = function() {
             closeActionModal();
+            if (typeof window.clearRootExitWarn === 'function') window.clearRootExitWarn();
             selectedNoToDelete = selectedNoForAction;
             document.getElementById('deleteModalText').innerText = "Yakin mau hapus trade No #" + selectedNoToDelete + "?";
             document.getElementById('deleteModal').classList.remove('hidden');
@@ -5283,6 +5297,7 @@
 
         document.getElementById('actionEditBtn').onclick = function() {
             closeActionModal();
+            if (typeof window.clearRootExitWarn === 'function') window.clearRootExitWarn();
             const item = (cachedGlobalResponse.history || []).find(x => parseInt(x.no) === parseInt(selectedNoForAction));
             if (!item) return;
             document.getElementById('editNoLabel').innerText = item.no;
@@ -7230,6 +7245,7 @@
         let previewHistoryPushed = false;
         let previewIgnoreNextPop = false;
         let previewPendingPush = false;
+        window.__previewPopBusy = function () { return previewIgnoreNextPop; };
 
         function previewPushState() {
             try {
@@ -7239,16 +7255,26 @@
         }
 
         function previewModalOpened() {
+            if (typeof window.clearRootExitWarn === 'function') window.clearRootExitWarn();
             if (previewHistoryPushed) return;
-            if (previewIgnoreNextPop) { previewPendingPush = true; return; }
+            if (previewIgnoreNextPop) {
+                previewPendingPush = true;
+                if (typeof window.syncRootExitWatcher === 'function') window.syncRootExitWatcher();
+                return;
+            }
             previewPushState();
+            if (typeof window.syncRootExitWatcher === 'function') window.syncRootExitWatcher();
         }
 
         function previewModalClosed() {
-            if (!previewHistoryPushed) { previewPendingPush = false; return; }
+            if (!previewHistoryPushed) {
+                previewPendingPush = false;
+                if (typeof window.syncRootExitWatcher === 'function') window.syncRootExitWatcher();
+                return;
+            }
             previewHistoryPushed = false;
             previewIgnoreNextPop = true;
-            history.back();
+            try { history.back(); } catch (e) { previewIgnoreNextPop = false; if (typeof window.syncRootExitWatcher === 'function') window.syncRootExitWatcher(); }
         }
 
         window.addEventListener('popstate', (ev) => {
@@ -7270,12 +7296,12 @@
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
             const isOpen = (id) => !document.getElementById(id).classList.contains('hidden');
-            if (isOpen('resultCardModal')) closeResultCardModal();
-            else if (isOpen('tradeShareModal')) closeTradeShareModal();
-            else if (isOpen('dailyShareModal')) closeDailyShareModal();
-            else if (isOpen('deleteModal')) closeDeleteModal();
-            else if (isOpen('editModal')) closeEditModal();
-            else if (isOpen('actionModal')) closeActionModal();
+            if (isOpen('resultCardModal')) { e.preventDefault(); closeResultCardModal(); }
+            else if (isOpen('tradeShareModal')) { e.preventDefault(); closeTradeShareModal(); }
+            else if (isOpen('dailyShareModal')) { e.preventDefault(); closeDailyShareModal(); }
+            else if (isOpen('deleteModal')) { e.preventDefault(); closeDeleteModal(); }
+            else if (isOpen('editModal')) { e.preventDefault(); closeEditModal(); }
+            else if (isOpen('actionModal')) { e.preventDefault(); closeActionModal(); }
         });
 
         function handleError(err) {
@@ -7889,9 +7915,11 @@
         }
         function openRiwayatFilter() {
             if (document.body.dataset.view !== 'riwayat' || !fltModal) return;
+            if (typeof window.clearRootExitWarn === 'function') window.clearRootExitWarn();
             closeLeadPops();
             const dp = $('fltDatePop'); if (dp) dp.classList.add('hidden');
             fltModal.classList.remove('hidden');
+            if (typeof window.syncRootExitWatcher === 'function') window.syncRootExitWatcher();
         }
         window.openRiwayatFilter = openRiwayatFilter;
         window.closeRiwayatFilter = closeRiwayatFilter;
@@ -8035,7 +8063,9 @@
             ];
             $('advStatsBody').innerHTML = (r.n ? statBlocks.concat(leadBlock) : [leadBlock]).join('') ||
                 '<div class="col-span-2 text-center text-xs text-[var(--text-faint)] py-4">Belum ada lead.</div>';
+            if (typeof window.clearRootExitWarn === 'function') window.clearRootExitWarn();
             $('advStatsModal').classList.remove('hidden');
+            if (typeof window.syncRootExitWatcher === 'function') window.syncRootExitWatcher();
         };
 
         let imp = null; const info = $('impInfo'), prev = $('impPrev');
@@ -8179,10 +8209,10 @@
             if (e.isComposing) return;
             if (e.key === 'Escape') {
                 if (document.querySelector('.flatpickr-calendar.open')) return;           // kalender yang terbuka ditutup oleh kalendernya sendiri
-                if (isOpen('advStatsModal')) { if (window.closeAdvStatsModal) window.closeAdvStatsModal(); e.stopImmediatePropagation(); return; }
+                if (isOpen('advStatsModal')) { e.preventDefault(); if (window.closeAdvStatsModal) window.closeAdvStatsModal(); e.stopImmediatePropagation(); return; }
                 if (isOpen('importModal')) { if (!window.__impBusy && window.closeImportModal) window.closeImportModal(); e.stopImmediatePropagation(); return; }
-                if (isOpen('riwayatFilterModal') && typeof window.closeRiwayatFilter === 'function') { window.closeRiwayatFilter(); e.stopImmediatePropagation(); return; }
-                const pop = $('fltDatePop'); if (pop && !pop.classList.contains('hidden')) { pop.classList.add('hidden'); e.stopImmediatePropagation(); }
+                if (isOpen('riwayatFilterModal') && typeof window.closeRiwayatFilter === 'function') { e.preventDefault(); window.closeRiwayatFilter(); e.stopImmediatePropagation(); return; }
+                const pop = $('fltDatePop'); if (pop && !pop.classList.contains('hidden')) { pop.classList.add('hidden'); e.preventDefault(); e.stopImmediatePropagation(); }
                 return;
             }
             if (e.key !== 'Enter' || e.shiftKey || e.altKey) return;
@@ -8340,6 +8370,7 @@
         heroSync();
         const m = document.querySelector('main');
         if (m) { m.classList.remove('view-in'); void m.offsetWidth; m.classList.add('view-in'); }
+        syncRootExitWatcher();
     }
 
     document.querySelectorAll('#bnav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view !== view) setView(b.dataset.view); else window.scrollTo({ top: 0, behavior: 'smooth' }); }));
@@ -8560,17 +8591,22 @@
         const cb = (typeof done === 'function') ? done : null;
         if (rkPushed) {
             rkPushed = false; rkIgnorePop = true; rkAfterPop = cb;
-            try { history.back(); } catch (e) { rkIgnorePop = false; rkAfterPop = null; if (cb) cb(); }
-        } else if (cb) cb();
+            try { history.back(); } catch (e) { rkIgnorePop = false; rkAfterPop = null; if (cb) cb(); syncRootExitWatcher(); }
+        } else {
+            if (cb) cb();
+            syncRootExitWatcher();
+        }
     }
     window.addEventListener('popstate', (ev) => {
-        if (rkIgnorePop) { rkIgnorePop = false; const f = rkAfterPop; rkAfterPop = null; if (f) f(); ev.__exitGuardHandled = true; return; }
+        if (rkIgnorePop) { rkIgnorePop = false; const f = rkAfterPop; rkAfterPop = null; if (f) f(); syncRootExitWatcher(); ev.__exitGuardHandled = true; return; }
         if (rkPushed) { rkPushed = false; rkPop.classList.add('hidden'); ev.__exitGuardHandled = true; }          // entri sudah dibuang oleh tombol Kembali
     });
     function rkOpen() {
         if (view !== 'rekap') return;
+        clearExitWarn();
         rkPop.classList.remove('hidden');
         if (!rkPushed && !rkIgnorePop) { try { history.pushState({ rekapRange: true }, ''); rkPushed = true; } catch (e) {} }
+        syncRootExitWatcher();
         if (!rkFp) {
             if (typeof flatpickr !== 'function') { rkClose(); showToast('Kalender tidak termuat, coba muat ulang halaman', 'error'); return; }
             rkFp = flatpickr($('rkInput'), {
@@ -9033,20 +9069,125 @@
     let calcPushed = false, calcIgnorePop = false;
     let importPushed = false, importIgnorePop = false, importPendingPush = false;
     // Tombol Kembali di halaman utama (tanpa modal/lembar): peringatan dulu, baru keluar seperti aplikasi Binance.
+    // Di Chrome HP, Back ditahan CloseWatcher (bukan entri riwayat pushState): Chrome menandai entri
+    // same-document tanpa interaksi pengguna sebagai "skippable", jadi pushState saat mulai/popstate
+    // malah bikin Back langsung keluar tanpa popstate. Watcher hanya aktif di root saat popup tidak tampil.
     // Izin keluar hanya berlaku selama popup peringatan masih tampil; kalau popup hilang, harus 2x lagi.
+    const HAS_CLOSE_WATCHER = typeof window.CloseWatcher === 'function';
+    const EXIT_WARN_MSG = 'Tekan Kembali sekali lagi untuk keluar';
     let exitGuardArmed = false, exitWarnEl = null;
+    let rootExitWatcher = null, rootExitWatcherAbort = null;
     function exitWarnActive() { return !!(exitWarnEl && exitWarnEl.isConnected && !exitWarnEl.classList.contains('hide')); }
+    function visEl(id) { const e = $(id); return !!e && !e.classList.contains('hidden'); }
+    // Overlay yang menutup lewat entri riwayat sendiri (Back asli menutupnya lewat popstate).
+    function historyOverlayOpen() {
+        if (body.classList.contains('fab-open')) return true;
+        if (calcPageEl && !calcPageEl.hidden) return true;
+        if (rkPop && !rkPop.classList.contains('hidden')) return true;
+        if (visEl('resultCardModal') || visEl('tradeShareModal') || visEl('dailyShareModal')) return true;
+        if (visEl('importModal')) return true;
+        return false;
+    }
+    function historyNavPending() {
+        if (rkIgnorePop || importIgnorePop || sheetIgnorePop || calcIgnorePop) return true;
+        try { if (typeof window.__previewPopBusy === 'function' && window.__previewPopBusy()) return true; } catch (e) {}
+        return false;
+    }
+    function closeRootExitWatcher() {
+        const ac = rootExitWatcherAbort;
+        rootExitWatcher = null; rootExitWatcherAbort = null;
+        if (ac) { try { ac.abort(); } catch (e) {} }
+    }
+    function syncRootExitWatcher() {
+        if (!HAS_CLOSE_WATCHER) return;
+        const need = !exitWarnActive() && !historyOverlayOpen() && !historyNavPending();
+        if (need) {
+            if (rootExitWatcher) return;
+            try {
+                const ac = new AbortController();
+                const w = new window.CloseWatcher({ signal: ac.signal });
+                rootExitWatcher = w; rootExitWatcherAbort = ac;
+                w.addEventListener('close', onRootExitWatcherClose);
+            } catch (e) { rootExitWatcher = null; rootExitWatcherAbort = null; }
+        } else if (rootExitWatcher) closeRootExitWatcher();
+    }
+    function showExitWarn() {
+        if (exitWarnActive()) return;
+        const el = showToast(EXIT_WARN_MSG, 'warn', () => {
+            if (exitWarnEl === el) exitWarnEl = null;
+            syncRootExitWatcher();
+        });
+        exitWarnEl = el;
+    }
+    function onRootExitWatcherClose() {
+        rootExitWatcher = null; rootExitWatcherAbort = null;
+        if (historyOverlayOpen() || historyNavPending()) { syncRootExitWatcher(); return; }
+        if (closeSoftOverlay()) { syncRootExitWatcher(); return; }
+        showExitWarn();
+    }
+    // Overlay tanpa entri riwayat: ditutup oleh CloseWatcher saat Back, bukan memunculkan peringatan keluar.
+    function closeSoftOverlay() {
+        const pops = ['leadPop', 'editLeadPop', 'impLeadPop', 'fltLeadPop', 'histQuickLeadPop', 'pairSuggest', 'fltDatePop'];
+        let popClosed = false;
+        for (let i = 0; i < pops.length; i++) {
+            const pe = $(pops[i]);
+            if (pe && !pe.classList.contains('hidden')) { pe.classList.add('hidden'); popClosed = true; }
+        }
+        if (popClosed) return true;
+        const dlgs = document.querySelectorAll('.dlg-backdrop');
+        if (dlgs.length) {
+            const d = dlgs[dlgs.length - 1], b = d.querySelector('.dlg-cancel');
+            if (b) { try { b.click(); } catch (e) {} }
+            if (d.isConnected) d.remove();
+            return true;
+        }
+        if (document.querySelector('.profile-menu')) {
+            try { if (typeof window.closeProfileMenu === 'function') window.closeProfileMenu(); else document.querySelectorAll('.profile-menu, .profile-menu-backdrop').forEach(el => el.remove()); } catch (e) {}
+            return true;
+        }
+        if (visEl('advStatsModal')) {
+            if (typeof window.closeAdvStatsModal === 'function') window.closeAdvStatsModal(); else $('advStatsModal').classList.add('hidden');
+            return true;
+        }
+        if (visEl('riwayatFilterModal')) {
+            if (typeof window.closeRiwayatFilter === 'function') window.closeRiwayatFilter(); else $('riwayatFilterModal').classList.add('hidden');
+            return true;
+        }
+        if (visEl('actionModal')) {
+            try { if (typeof window.closeActionModal === 'function') window.closeActionModal(); else $('actionModal').classList.add('hidden'); } catch (e) {}
+            return true;
+        }
+        if (visEl('editModal')) {
+            try { if (typeof window.closeEditModal === 'function') window.closeEditModal(); else $('editModal').classList.add('hidden'); } catch (e) {}
+            return true;
+        }
+        if (visEl('deleteModal')) {
+            try { if (typeof window.closeDeleteModal === 'function') window.closeDeleteModal(); else $('deleteModal').classList.add('hidden'); } catch (e) {}
+            return true;
+        }
+        if (visEl('leadEditModal')) {
+            try { if (typeof window.tutupLeadEditUI === 'function') window.tutupLeadEditUI(); else $('leadEditModal').classList.add('hidden'); } catch (e) {}
+            return true;
+        }
+        return false;
+    }
     function clearExitWarn() {
         const el = exitWarnEl;
         exitWarnEl = null;
         if (el && el.isConnected && !el.classList.contains('hide')) el.click();   // tutup popup lebih awal
+        syncRootExitWatcher();
     }
+    // Cadangan browser lama tanpa CloseWatcher: penjaga entri riwayat seperti v59.
     function armExitGuard() {
+        if (HAS_CLOSE_WATCHER) return;
         try { history.pushState({ exitGuard: true }, ''); exitGuardArmed = true; } catch (e) { exitGuardArmed = false; }
     }
+    window.clearRootExitWarn = clearExitWarn;
+    window.syncRootExitWatcher = syncRootExitWatcher;
     function pushImportState() {
         if (importPushed) return;
         try { history.pushState({ importModal: true }, ''); importPushed = true; } catch (e) {}
+        syncRootExitWatcher();
     }
     function hideImportModal() {
         const m = $('importModal'); if (m) m.classList.add('hidden');
@@ -9066,8 +9207,8 @@
         if (importPushed) {
             importPushed = false;
             importIgnorePop = true;
-            try { history.back(); } catch (e) { importIgnorePop = false; }
-        }
+            try { history.back(); } catch (e) { importIgnorePop = false; syncRootExitWatcher(); }
+        } else syncRootExitWatcher();
     };
     const calcPageEl = $('calcPage');
     const calcHostEl = $('calcHost');
@@ -9091,8 +9232,8 @@
         }
         if (sheetIgnorePop) {
             sheetIgnorePop = false;
-            clearExitWarn();
             if (importPendingPush) { importPendingPush = false; pushImportState(); }
+            clearExitWarn();
             return;
         }
         if (sheetPushed) {                                           // entri sudah dibuang oleh tombol Kembali
@@ -9102,15 +9243,17 @@
             clearExitWarn();
             return;
         }
-        const advStats = $('advStatsModal');
-        if (advStats && !advStats.classList.contains('hidden')) {    // tombol Kembali: tutup modal Statistik lanjutan
-            advStats.classList.add('hidden');
+        // Tidak ada overlay ber-entri riwayat yang menutupi.
+        if (closeSoftOverlay()) {                                   // modal tanpa entri riwayat (Lanjutan, filter, dialog)
             clearExitWarn();
-            armExitGuard();
+            if (!HAS_CLOSE_WATCHER) { exitGuardArmed = false; armExitGuard(); }
             return;
         }
-        // Tidak ada modal/lembar yang menutupi: keluar hanya kalau popup peringatan masih tampil.
-        // Kalau popup sudah hilang/ditutup (habis waktu / diketuk), Back berikutnya memunculkan popup lagi.
+        if (HAS_CLOSE_WATCHER) {                                     // CloseWatcher yang mengurus Back root
+            syncRootExitWatcher();
+            return;
+        }
+        // Cadangan browser lama tanpa CloseWatcher: keluar hanya kalau popup peringatan masih tampil.
         if (!exitGuardArmed) return;
         exitGuardArmed = false;
         if (exitWarnActive()) {
@@ -9123,7 +9266,7 @@
             return;
         }
         armExitGuard();
-        exitWarnEl = showToast('Tekan Kembali sekali lagi untuk keluar', 'warn');
+        showExitWarn();
     });
     window.closeAdvStatsModal = function () {
         const m = $('advStatsModal'); if (!m || m.classList.contains('hidden')) return;
@@ -9136,12 +9279,16 @@
         if (rkPushed) { rkClose(openFormSheet); return; }                 // kalender masih terbuka: tutup dulu, lalu buka lembar
         if (!sheetPushed) { try { history.pushState({ addSheet: true }, ''); sheetPushed = true; } catch (e) {} }
         measureNav(); body.classList.add('fab-open'); liftSheet();
+        syncRootExitWatcher();
     }
     function closeFormSheet() {
         if (!body.classList.contains('fab-open')) return;
         body.classList.remove('fab-open');
         if (formEl && document.activeElement && formEl.contains(document.activeElement)) document.activeElement.blur();
-        if (sheetPushed) { sheetPushed = false; sheetIgnorePop = true; try { history.back(); } catch (e) { sheetIgnorePop = false; } }   // buang entri titipan
+        if (sheetPushed) {
+            sheetPushed = false; sheetIgnorePop = true;
+            try { history.back(); } catch (e) { sheetIgnorePop = false; syncRootExitWatcher(); }   // buang entri titipan
+        } else syncRootExitWatcher();
     }
     window.closeFormSheet = closeFormSheet;   // dipakai tombol "Impor massal" di dalam form
 
@@ -9177,12 +9324,16 @@
         calcPageEl.hidden = false;
         body.classList.add('calc-open');
         calcPageEl.scrollTop = 0;
+        syncRootExitWatcher();
     }
     function closeCalc() {
         if (!calcPageEl || calcPageEl.hidden) return;
         calcPageEl.hidden = true;
         body.classList.remove('calc-open');
-        if (calcPushed) { calcPushed = false; calcIgnorePop = true; try { history.back(); } catch (e) { calcIgnorePop = false; } }
+        if (calcPushed) {
+            calcPushed = false; calcIgnorePop = true;
+            try { history.back(); } catch (e) { calcIgnorePop = false; syncRootExitWatcher(); }
+        } else syncRootExitWatcher();
     }
     window.openPnlCalc = openCalc;
     window.closePnlCalc = closeCalc;
@@ -9818,6 +9969,9 @@
     updateNavAvatar();
     armExitGuard();
     setView('home');
+    syncRootExitWatcher();
+    window.addEventListener('pageshow', syncRootExitWatcher);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncRootExitWatcher(); });
     // setelah semua gaya selesai dimuat, ukur ulang penanda kuning pil tab supaya pas lebarnya
     const remeasure = () => { if (view === 'home') { try { switchTab(homeTab, true); fitPagerHeight(); } catch (e) {} } };
     if (document.readyState === 'complete') setTimeout(remeasure, 300); else window.addEventListener('load', () => setTimeout(remeasure, 300));

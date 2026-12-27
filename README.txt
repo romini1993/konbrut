@@ -4,7 +4,7 @@ PATCH: DATA PER LEAD (trader yang diikuti)
 File hasil patch ada di folder ini:
 - code.gs       -> ganti isi Code.gs di Apps Script lalu DEPLOY ulang (ada action=renameLead baru)
 - index.html    -> ganti index.html di repo GitHub
-- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v59-back-exit-popup)
+- sw.js         -> ganti sw.js di repo GitHub (cache version sudah naik jadi v60-closewatcher-back)
 - manifest.json   -> ganti manifest.json di repo GitHub (nama/short_name + icon lokal 192/512).
 - fonts/          -> folder font BinancePlex untuk kartu PnL (Share PNL / Kartu Hasil).
   WAJIB ikut di-push, letaknya satu folder dengan index.html.
@@ -36,7 +36,7 @@ Langkah pasang
 3. Apps Script -> Terapkan -> Kelola deployment -> pensil -> Versi: Versi baru -> Terapkan.
    Link /exec tidak berubah, jadi Database.js tidak perlu diedit.
 4. Push index.html dan sw.js ke GitHub (repo romini1993/konbrut).
-5. Buka aplikasi. Service worker v59 akan membuang cache lama otomatis.
+5. Buka aplikasi. Service worker v60 akan membuang cache lama otomatis.
 
 PENTING untuk fitur ambil dari link
 -----------------------------------
@@ -247,6 +247,19 @@ Yang berubah di aplikasi
     lagi untuk keluar aplikasi.
   * Kalau popup sudah hilang (habis waktunya atau ditutup dengan diketuk), tekan Kembali
     berikutnya memunculkan popup lagi, jadi harus tekan 2x lagi untuk keluar.
+
+- v60: tombol Kembali HP dijamin konsisten sejak aplikasi pertama dibuka:
+  * Di Chrome HP (yang mendukung CloseWatcher), tombol Kembali di halaman utama ditahan
+    oleh CloseWatcher, bukan entri riwayat. Tidak ada lagi pushState saat aplikasi mulai,
+    jadi Back pertama tidak "dilewati" browser dan selalu memunculkan popup peringatan.
+  * Saat popup peringatan tampil, penahan Back dilepas: Back kedua langsung keluar aplikasi.
+    Begitu popup hilang (habis waktu atau diketuk), penahan dipasang lagi, jadi Back
+    berikutnya memunculkan popup lagi (harus 2x lagi untuk keluar).
+  * Modal tanpa entri riwayat (Statistik lanjutan, filter Riwayat, dialog, menu profil,
+    potong foto, menu Edit/Hapus trade) ditutup dulu oleh Back; setelah tertutup, Back
+    berikutnya memunculkan popup. Preview kartu, kalender Rekap, Impor, lembar Tambah trade,
+    dan kalkulator tetap memakai entri riwayat seperti sebelumnya.
+  * Browser lama tanpa CloseWatcher memakai cadangan penjaga entri riwayat seperti v59.
 
 - ANTI-DUPLIKAT: pengecekan memakai JUMLAH kemunculan, bukan sekadar ada/tidaknya. Trade scalping
   yang tanggal/pair/side/PNL-nya identik (mis. SOXL 05/11 Buy 0.03 berulang) tetap dianggap transaksi
@@ -484,7 +497,7 @@ Ganti ikon aplikasi
    icon-64.png untuk favicon tab, icon-180.png untuk apple-touch-icon iOS.
 3. manifest.json memakai icon-192.png ("any") dan icon-512.png ("any maskable").
    Jangan pakai URL CDN /128/ lalu diklaim 512x512 — hasilnya buram dan bisa gagal install.
-4. Push juga sw.js (v59-back-exit-popup) supaya cache lama dibuang.
+4. Push juga sw.js (v60-closewatcher-back) supaya cache lama dibuang.
 5. Nama di bawah icon diatur lewat "short_name"; warna status bar lewat "theme_color".
 
 Pintasan Profil (Binance & Sheet)
